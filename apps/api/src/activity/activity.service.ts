@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SocketGateway } from '../socket/socket.gateway';
 
@@ -55,10 +55,27 @@ function getUrgency(notifyKey: string, metadata?: Record<string, any>): string {
 
 @Injectable()
 export class ActivityService {
+  private readonly logger = new Logger(ActivityService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly socket: SocketGateway,
   ) {}
+
+  /**
+   * Fire-and-forget variant for callers that must not fail the request when
+   * activity logging fails. Failures are logged, never swallowed silently.
+   */
+  async logSafe(dto: LogActivityDto): Promise<void> {
+    try {
+      await this.log(dto);
+    } catch (err: any) {
+      this.logger.error(
+        `Activity log failed (${dto.entityType} ${dto.action} ${dto.entityId}): ${err?.message ?? err}`,
+        err?.stack,
+      );
+    }
+  }
 
   async log(dto: LogActivityDto): Promise<any> {
     const entry = await this.prisma.activityLog.create({

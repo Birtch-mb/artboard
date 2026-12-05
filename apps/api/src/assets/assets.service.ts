@@ -108,7 +108,7 @@ export class AssetsService {
         });
 
         if (actorId) {
-            await this.activity.log({
+            await this.activity.logSafe({
                 productionId,
                 entityType: 'ASSET',
                 entityId: asset.id,
@@ -116,7 +116,7 @@ export class AssetsService {
                 action: 'CREATED',
                 actorId,
                 assetDepartment: asset.department,
-            }).catch(() => {}); // never block on activity logging
+            });
         }
 
         return asset;
@@ -297,7 +297,7 @@ export class AssetsService {
 
         if (actorId) {
             const isStatusChange = dto.status !== undefined && dto.status !== existing.status;
-            await this.activity.log({
+            await this.activity.logSafe({
                 productionId,
                 entityType: 'ASSET',
                 entityId: assetId,
@@ -308,7 +308,7 @@ export class AssetsService {
                 metadata: isStatusChange
                     ? { oldStatus: existing.status, newStatus: dto.status }
                     : undefined,
-            }).catch(() => {});
+            });
         }
 
         return updated;
@@ -363,7 +363,7 @@ export class AssetsService {
 
         // Single activity log entry for the whole batch
         if (member.userId) {
-            await this.activity.log({
+            await this.activity.logSafe({
                 productionId,
                 entityType: 'ASSET',
                 entityId: ids[0],
@@ -372,7 +372,7 @@ export class AssetsService {
                 actorId: member.userId,
                 assetDepartment: department,
                 metadata: { bulkIds: ids, department, subDepartment: subDepartment ?? null },
-            }).catch(() => {});
+            });
         }
 
         return { updated: ids.length };
@@ -386,14 +386,14 @@ export class AssetsService {
         });
 
         if (actorId) {
-            await this.activity.log({
+            await this.activity.logSafe({
                 productionId,
                 entityType: 'ASSET',
                 entityId: assetId,
                 entityName: existing.name,
                 action: 'DELETED',
                 actorId,
-            }).catch(() => {});
+            });
         }
 
         return result;

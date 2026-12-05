@@ -60,14 +60,14 @@ export class SetsService {
         });
 
         if (actorId) {
-            await this.activity.log({
+            await this.activity.logSafe({
                 productionId,
                 entityType: 'SET',
                 entityId: set.id,
                 entityName: set.name,
                 action: 'CREATED',
                 actorId,
-            }).catch(() => {});
+            });
         }
 
         return set;
@@ -204,7 +204,7 @@ export class SetsService {
 
         if (actorId) {
             const isStatusChange = updateSetDto.status !== undefined && updateSetDto.status !== set.status;
-            await this.activity.log({
+            await this.activity.logSafe({
                 productionId,
                 entityType: 'SET',
                 entityId: id,
@@ -214,7 +214,7 @@ export class SetsService {
                 metadata: isStatusChange
                     ? { oldStatus: set.status, newStatus: updateSetDto.status }
                     : undefined,
-            }).catch(() => {});
+            });
         }
 
         return updated;
@@ -242,14 +242,14 @@ export class SetsService {
         });
 
         if (actorId) {
-            await this.activity.log({
+            await this.activity.logSafe({
                 productionId,
                 entityType: 'SET',
                 entityId: id,
                 entityName: set.name,
                 action: 'DELETED',
                 actorId,
-            }).catch(() => {});
+            });
         }
 
         return result;

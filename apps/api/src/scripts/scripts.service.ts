@@ -208,7 +208,7 @@ export class ScriptsService {
             where: { scriptId: script.id, changeFlag: { not: 'NONE' }, deletedAt: null },
         });
 
-        await this.activity.log({
+        await this.activity.logSafe({
             productionId,
             entityType: 'SCRIPT',
             entityId: script.id,
@@ -216,7 +216,7 @@ export class ScriptsService {
             action: flaggedSceneCount > 0 ? 'FLAGGED' : 'UPLOADED',
             actorId: userId,
             metadata: { versionLabel, flaggedSceneCount },
-        }).catch(() => {});
+        });
 
         return {
             ...script,

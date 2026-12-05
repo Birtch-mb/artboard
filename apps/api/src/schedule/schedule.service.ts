@@ -83,7 +83,7 @@ export class ScheduleService {
       const withinFortyEightHours = dateValue
         ? (dateValue.getTime() - Date.now()) < 48 * 60 * 60 * 1000 && dateValue.getTime() > Date.now()
         : false;
-      await this.activity.log({
+      await this.activity.logSafe({
         productionId,
         entityType: 'SHOOT_DAY',
         entityId: day.id,
@@ -91,7 +91,7 @@ export class ScheduleService {
         action: 'CREATED',
         actorId,
         metadata: { dayNumber, date: dto.date ?? null, withinFortyEightHours },
-      }).catch(() => {});
+      });
     }
 
     return day;
@@ -306,7 +306,7 @@ export class ScheduleService {
       }
     }
 
-    await this.activity.log({
+    await this.activity.logSafe({
       productionId,
       entityType: 'SCHEDULE',
       entityId: publishedSchedule.id,
@@ -314,7 +314,7 @@ export class ScheduleService {
       action: 'PUBLISHED',
       actorId: userId,
       metadata: { versionLabel, changeSummary },
-    }).catch(() => {});
+    });
 
     return publishedSchedule;
   }
