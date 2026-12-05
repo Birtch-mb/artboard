@@ -1,0 +1,100 @@
+{
+  "description": "Parentheticals, missing time of day, INT./EXT., I/E, multi-part times, odd casing, numbers inside locations.",
+  "scenes": [
+    {
+      "sceneNumber": "1",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "FARMHOUSE - KITCHEN (FLASHBACK)",
+      "timeOfDay": "DAY",
+      "characters": [
+        "YOUNG ADA"
+      ]
+    },
+    {
+      "sceneNumber": "2",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "PICKUP TRUCK (MOVING)",
+      "timeOfDay": "NIGHT",
+      "characters": []
+    },
+    {
+      "sceneNumber": "3",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "BARN",
+      "timeOfDay": "DAY",
+      "characters": []
+    },
+    {
+      "sceneNumber": "4",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT_EXT",
+      "scriptedLocationName": "PICKUP TRUCK",
+      "timeOfDay": "DAY",
+      "characters": []
+    },
+    {
+      "sceneNumber": "5",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT_EXT",
+      "scriptedLocationName": "FARMHOUSE - PORCH",
+      "timeOfDay": "DUSK",
+      "characters": []
+    },
+    {
+      "sceneNumber": "6",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "FIELD",
+      "timeOfDay": "NIGHT",
+      "characters": []
+    },
+    {
+      "sceneNumber": "7",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "HIGHWAY 101",
+      "timeOfDay": "DUSK",
+      "characters": []
+    },
+    {
+      "sceneNumber": "8",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "McDONALD'S",
+      "timeOfDay": "MOMENTS_LATER",
+      "characters": [
+        "ADA"
+      ]
+    },
+    {
+      "sceneNumber": "9",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "APARTMENT 4B",
+      "timeOfDay": "LATER",
+      "characters": []
+    },
+    {
+      "sceneNumber": "10",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "FARMHOUSE (1985)",
+      "timeOfDay": "DAY",
+      "characters": [
+        "ADA"
+      ]
+    },
+    {
+      "sceneNumber": "11",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "SEMI-TRUCK STOP",
+      "timeOfDay": "NIGHT",
+      "characters": []
+    }
+  ],
+  "omitted": []
+}

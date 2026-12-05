@@ -1,0 +1,78 @@
+{
+  "description": "Final Draft style: numbers in both margins on the heading line, CONTINUEDs, (MORE)/(CONT'D) page splits.",
+  "scenes": [
+    {
+      "sceneNumber": "1",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "LIGHTHOUSE - LAMP ROOM",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "ISOLDE"
+      ]
+    },
+    {
+      "sceneNumber": "2",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "CLIFF PATH",
+      "timeOfDay": "CONTINUOUS",
+      "characters": [
+        "BRAM",
+        "ISOLDE"
+      ]
+    },
+    {
+      "sceneNumber": "3",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "LIGHTHOUSE - KITCHEN",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "BRAM",
+        "ISOLDE"
+      ]
+    },
+    {
+      "sceneNumber": "4",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "LIGHTHOUSE - GALLERY",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "DR. HALVORSEN"
+      ]
+    },
+    {
+      "sceneNumber": "5",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "LIGHTHOUSE - RADIO ROOM",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "DR. HALVORSEN",
+        "ISOLDE"
+      ]
+    },
+    {
+      "sceneNumber": "6",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "ROCKS BELOW THE LIGHTHOUSE",
+      "timeOfDay": "DAWN",
+      "characters": []
+    },
+    {
+      "sceneNumber": "7",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "LIGHTHOUSE - STAIRWELL",
+      "timeOfDay": "DAY",
+      "characters": [
+        "BRAM",
+        "ISOLDE"
+      ]
+    }
+  ],
+  "omitted": []
+}

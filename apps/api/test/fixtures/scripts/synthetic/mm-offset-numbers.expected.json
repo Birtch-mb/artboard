@@ -1,0 +1,54 @@
+{
+  "description": "Margin numbers on their own baseline, so text extraction puts them on separate lines.",
+  "scenes": [
+    {
+      "sceneNumber": "1",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "TRAIN CARRIAGE",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "CONDUCTOR"
+      ]
+    },
+    {
+      "sceneNumber": "2",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "TRAIN CORRIDOR",
+      "timeOfDay": "CONTINUOUS",
+      "characters": [
+        "PIP"
+      ]
+    },
+    {
+      "sceneNumber": "2A",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "TRAIN TOILET",
+      "timeOfDay": "CONTINUOUS",
+      "characters": []
+    },
+    {
+      "sceneNumber": "3",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "RAILWAY BRIDGE",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "PIP"
+      ]
+    },
+    {
+      "sceneNumber": "4",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "RIVERBANK",
+      "timeOfDay": "DAWN",
+      "characters": [
+        "CONDUCTOR"
+      ]
+    }
+  ],
+  "omitted": []
+}

@@ -44,3 +44,5 @@ test-upload.js
 # Local dev runner
 .artboard-dev.pid
 .artboard-dev.log
+# Real scripts used as parser fixtures (confidential)
+apps/api/test/fixtures/scripts/private/

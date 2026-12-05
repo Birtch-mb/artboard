@@ -1,0 +1,34 @@
+{
+  "description": "Scene numbers in the left margin only.",
+  "scenes": [
+    {
+      "sceneNumber": "10",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "GREENHOUSE",
+      "timeOfDay": "DAY",
+      "characters": [
+        "FERN"
+      ]
+    },
+    {
+      "sceneNumber": "11",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "GARDEN",
+      "timeOfDay": "DAY",
+      "characters": [
+        "ROWAN"
+      ]
+    },
+    {
+      "sceneNumber": "12",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "POTTING SHED",
+      "timeOfDay": "NIGHT",
+      "characters": []
+    }
+  ],
+  "omitted": []
+}

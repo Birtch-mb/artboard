@@ -1,0 +1,67 @@
+{
+  "description": "Version 1 of a two-version pair used to test change flags.",
+  "scenes": [
+    {
+      "sceneNumber": "1",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "FERRY TERMINAL",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "MARGUERITE",
+        "OTTO"
+      ]
+    },
+    {
+      "sceneNumber": "2",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "FERRY DOCK",
+      "timeOfDay": "CONTINUOUS",
+      "characters": [
+        "OTTO"
+      ]
+    },
+    {
+      "sceneNumber": "3",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "FERRY - CABIN",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "MARGUERITE"
+      ]
+    },
+    {
+      "sceneNumber": "4",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "HARBOUR WALL",
+      "timeOfDay": "DAWN",
+      "characters": [
+        "OTTO"
+      ]
+    },
+    {
+      "sceneNumber": "5",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "HARBOUR CAFE",
+      "timeOfDay": "DAY",
+      "characters": [
+        "MARGUERITE"
+      ]
+    },
+    {
+      "sceneNumber": "6",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "COAST ROAD",
+      "timeOfDay": "DAY",
+      "characters": [
+        "OTTO"
+      ]
+    }
+  ],
+  "omitted": []
+}

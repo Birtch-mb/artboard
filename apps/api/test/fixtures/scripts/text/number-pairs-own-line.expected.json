@@ -1,0 +1,9 @@
+{
+  "description": "Scene number pair on its own line before the heading (\"15 15\"), numbered CONTINUED furniture, inline OMITTED.",
+  "scenes": [
+    { "sceneNumber": "15", "sceneNumberNeedsReview": false, "intExt": "INT", "scriptedLocationName": "GARAGE", "timeOfDay": "NIGHT", "characters": ["MILO"] },
+    { "sceneNumber": "16", "sceneNumberNeedsReview": false, "intExt": "EXT", "scriptedLocationName": "DRIVEWAY", "timeOfDay": "NIGHT", "characters": ["MILO"] },
+    { "sceneNumber": "18", "sceneNumberNeedsReview": false, "intExt": "INT", "scriptedLocationName": "KITCHEN", "timeOfDay": "DAY", "characters": [] }
+  ],
+  "omitted": ["17"]
+}

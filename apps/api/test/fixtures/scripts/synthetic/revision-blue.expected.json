@@ -1,0 +1,67 @@
+{
+  "description": "Blue revision pages: revision header, asterisks on changed lines, inserted A-scenes, OMITTED scenes and ranges.",
+  "scenes": [
+    {
+      "sceneNumber": "4",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "MUSEUM - ATRIUM",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "CURATOR"
+      ]
+    },
+    {
+      "sceneNumber": "4A",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "MUSEUM - SECURITY OFFICE",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "GUARD #2"
+      ]
+    },
+    {
+      "sceneNumber": "A5",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "MUSEUM - CORRIDOR",
+      "timeOfDay": "NIGHT",
+      "characters": []
+    },
+    {
+      "sceneNumber": "5",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "MUSEUM - GALLERY 3",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "CURATOR"
+      ]
+    },
+    {
+      "sceneNumber": "7",
+      "sceneNumberNeedsReview": false,
+      "intExt": "EXT",
+      "scriptedLocationName": "MUSEUM - LOADING DOCK",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "GUARD #2"
+      ]
+    },
+    {
+      "sceneNumber": "10",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "VAN - MOVING",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "CURATOR"
+      ]
+    }
+  ],
+  "omitted": [
+    "6",
+    "8-9"
+  ]
+}

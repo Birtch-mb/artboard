@@ -1,0 +1,50 @@
+{
+  "description": "Duplicate number, disagreeing margins and a heading missing its number in a numbered script.",
+  "scenes": [
+    {
+      "sceneNumber": "7",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "HOSPITAL - WARD",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "NURSE OKAFOR"
+      ]
+    },
+    {
+      "sceneNumber": "7",
+      "sceneNumberNeedsReview": true,
+      "intExt": "INT",
+      "scriptedLocationName": "HOSPITAL - CORRIDOR",
+      "timeOfDay": "NIGHT",
+      "characters": []
+    },
+    {
+      "sceneNumber": "8",
+      "sceneNumberNeedsReview": true,
+      "intExt": "INT",
+      "scriptedLocationName": "HOSPITAL - LIFT",
+      "timeOfDay": "NIGHT",
+      "characters": []
+    },
+    {
+      "sceneNumber": "S4",
+      "sceneNumberNeedsReview": true,
+      "intExt": "EXT",
+      "scriptedLocationName": "HOSPITAL - CAR PARK",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "NURSE OKAFOR"
+      ]
+    },
+    {
+      "sceneNumber": "10",
+      "sceneNumberNeedsReview": false,
+      "intExt": "INT",
+      "scriptedLocationName": "TAXI",
+      "timeOfDay": "NIGHT",
+      "characters": []
+    }
+  ],
+  "omitted": []
+}

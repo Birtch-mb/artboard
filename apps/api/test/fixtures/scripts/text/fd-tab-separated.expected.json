@@ -1,0 +1,9 @@
+{
+  "description": "Final Draft text as seen in production: margin numbers after a tab (\"INT. ROOM - NIGHT\\t1 \\t1\").",
+  "scenes": [
+    { "sceneNumber": "1", "sceneNumberNeedsReview": false, "intExt": "INT", "scriptedLocationName": "ROOM", "timeOfDay": "NIGHT", "characters": ["TESS"] },
+    { "sceneNumber": "2", "sceneNumberNeedsReview": false, "intExt": "EXT", "scriptedLocationName": "YARD", "timeOfDay": "CONTINUOUS", "characters": [] },
+    { "sceneNumber": "2A", "sceneNumberNeedsReview": false, "intExt": "INT", "scriptedLocationName": "ROOM", "timeOfDay": "LATER", "characters": ["TESS"] }
+  ],
+  "omitted": []
+}

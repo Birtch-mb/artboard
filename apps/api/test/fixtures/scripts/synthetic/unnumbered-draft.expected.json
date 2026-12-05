@@ -1,0 +1,36 @@
+{
+  "description": "Early draft with no scene numbers: every scene needs AD review.",
+  "scenes": [
+    {
+      "sceneNumber": "S1",
+      "sceneNumberNeedsReview": true,
+      "intExt": "INT",
+      "scriptedLocationName": "BAKERY",
+      "timeOfDay": "DAWN",
+      "characters": [
+        "MAEVE"
+      ]
+    },
+    {
+      "sceneNumber": "S2",
+      "sceneNumberNeedsReview": true,
+      "intExt": "EXT",
+      "scriptedLocationName": "BAKERY - ALLEY",
+      "timeOfDay": "DAWN",
+      "characters": [
+        "DELIVERY DRIVER"
+      ]
+    },
+    {
+      "sceneNumber": "S3",
+      "sceneNumberNeedsReview": true,
+      "intExt": "INT",
+      "scriptedLocationName": "BAKERY",
+      "timeOfDay": "DAY",
+      "characters": [
+        "MAEVE"
+      ]
+    }
+  ],
+  "omitted": []
+}
