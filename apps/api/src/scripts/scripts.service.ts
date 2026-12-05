@@ -47,7 +47,9 @@ export class ScriptsService {
             },
         });
 
-        const parsedScenes = await this.parser.parse(file.buffer);
+        const parsed = await this.parser.parse(file.buffer);
+        const parsedScenes = parsed.scenes;
+        for (const w of parsed.warnings) this.logger.warn(`"${versionLabel}": ${w}`);
 
         if (parsedScenes.length > 0) {
             this.logger.log(
@@ -79,10 +81,14 @@ export class ScriptsService {
             const allSceneData: any[] = [];
             const allCharacterJoins: { sceneId: string; characterId: string }[] = [];
             const allAssetJoins: { sceneId: string; assetId: string }[] = [];
+            const parsedCharacters: { sceneId: string; names: string[] }[] = [];
 
             // Build parent scenes from parsed data
             for (const s of parsedScenes) {
-                const prevNode = prevScenesMap.get(s.sceneNumber);
+                // A repeated number never inherits from the previous version twice.
+                const prevNode = handledPrevSceneNumbers.has(s.sceneNumber)
+                    ? undefined
+                    : prevScenesMap.get(s.sceneNumber);
                 handledPrevSceneNumbers.add(s.sceneNumber);
 
                 let flag = 'NONE';
@@ -100,6 +106,7 @@ export class ScriptsService {
                     scriptId: script.id,
                     productionId,
                     sceneNumber: s.sceneNumber,
+                    sceneNumberNeedsReview: s.sceneNumberNeedsReview,
                     intExt: s.intExt as any,
                     scriptedLocationName: s.scriptedLocationName,
                     timeOfDay: s.timeOfDay as any,
@@ -111,6 +118,8 @@ export class ScriptsService {
                     pageCount: prevNode?.pageCount ?? null,
                     wizardStatus: prevNode ? prevNode.wizardStatus : 'PENDING',
                 });
+
+                parsedCharacters.push({ sceneId: newSceneId, names: s.characters });
 
                 // Collect character and asset joins from previous version
                 if (prevNode) {
@@ -183,11 +192,18 @@ export class ScriptsService {
                 }
             }
 
-            // --- Write everything in a single transaction with 3 bulk inserts ---
+            // Characters named in the new version (created if new to the production).
+            const { newCharacters, joins } = await this.resolveParsedCharacters(productionId, parsedCharacters);
+            allCharacterJoins.push(...joins);
+
+            // --- Write everything in a single transaction ---
             await this.prisma.$transaction([
+                ...(newCharacters.length > 0
+                    ? [this.prisma.character.createMany({ data: newCharacters })]
+                    : []),
                 this.prisma.scene.createMany({ data: allSceneData }),
                 ...(allCharacterJoins.length > 0
-                    ? [this.prisma.sceneCharacter.createMany({ data: allCharacterJoins })]
+                    ? [this.prisma.sceneCharacter.createMany({ data: allCharacterJoins, skipDuplicates: true })]
                     : []),
                 ...(allAssetJoins.length > 0
                     ? [this.prisma.sceneAsset.createMany({ data: allAssetJoins })]
@@ -195,11 +211,7 @@ export class ScriptsService {
             ]);
 
             this.logger.log(
-                `Created ${allSceneData.length} scenes, ${allCharacterJoins.length} character joins, ${allAssetJoins.length} asset joins in batch`,
-            );
-        } else {
-            this.logger.warn(
-                `No scenes parsed from "${versionLabel}" — PDF may be a scan or non-standard format`,
+                `Created ${allSceneData.length} scenes, ${newCharacters.length} new characters, ${allCharacterJoins.length} character joins, ${allAssetJoins.length} asset joins`,
             );
         }
 
@@ -215,14 +227,58 @@ export class ScriptsService {
             entityName: versionLabel,
             action: flaggedSceneCount > 0 ? 'FLAGGED' : 'UPLOADED',
             actorId: userId,
-            metadata: { versionLabel, flaggedSceneCount },
+            metadata: { versionLabel, flaggedSceneCount, parseWarningCount: parsed.warnings.length },
         });
 
         return {
             ...script,
             scenesCreated: parsedScenes.length,
+            scenesNeedingNumberReview: parsedScenes.filter((s) => s.sceneNumberNeedsReview).length,
+            omittedSceneNumbers: parsed.omitted,
+            parseWarnings: parsed.warnings,
             isFirstScript: prevScript === null,
         };
+    }
+
+    /**
+     * Map parsed character names to Character rows, matching existing ones
+     * case-insensitively. Characters an AD deleted are not recreated.
+     */
+    private async resolveParsedCharacters(
+        productionId: string,
+        parsed: { sceneId: string; names: string[] }[],
+    ): Promise<{
+        newCharacters: { id: string; productionId: string; name: string }[];
+        joins: { sceneId: string; characterId: string }[];
+    }> {
+        const key = (name: string) => name.trim().replace(/\s+/g, ' ').toUpperCase();
+        const existing = await this.prisma.character.findMany({
+            where: { productionId },
+            select: { id: true, name: true, deletedAt: true },
+            orderBy: { createdAt: 'asc' },
+        });
+
+        const byKey = new Map<string, string | null>(); // null = deleted, don't recreate
+        for (const c of existing) {
+            const k = key(c.name);
+            if (!byKey.has(k) || (byKey.get(k) === null && !c.deletedAt)) byKey.set(k, c.deletedAt ? null : c.id);
+        }
+
+        const newCharacters: { id: string; productionId: string; name: string }[] = [];
+        const joins: { sceneId: string; characterId: string }[] = [];
+        for (const { sceneId, names } of parsed) {
+            for (const name of names) {
+                const k = key(name);
+                if (!byKey.has(k)) {
+                    const id = uuidv4();
+                    newCharacters.push({ id, productionId, name: name.trim() });
+                    byKey.set(k, id);
+                }
+                const id = byKey.get(k);
+                if (id) joins.push({ sceneId, characterId: id });
+            }
+        }
+        return { newCharacters, joins };
     }
 
     async listScripts(productionId: string): Promise<any[]> {
@@ -331,7 +387,7 @@ export class ScriptsService {
         const pdfBuffer = await this.storage.getObject(script.storageKey);
 
         // Re-parse with the current (fixed) parser
-        const parsedScenes = await this.parser.parse(pdfBuffer);
+        const parsedScenes = (await this.parser.parse(pdfBuffer)).scenes;
         if (parsedScenes.length === 0) {
             return { updated: 0, skipped: 0 };
         }
@@ -371,6 +427,7 @@ export class ScriptsService {
                     where: { id: dbScene.id },
                     data: {
                         sceneNumber: parsed.sceneNumber,
+                        sceneNumberNeedsReview: parsed.sceneNumberNeedsReview,
                         intExt: parsed.intExt as any,
                         scriptedLocationName: parsed.scriptedLocationName,
                         timeOfDay: parsed.timeOfDay as any,

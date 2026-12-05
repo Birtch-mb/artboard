@@ -45,6 +45,7 @@ interface Scene {
     pageCount: string | null;
     changeFlag: string;
     changeReviewed: boolean;
+    sceneNumberNeedsReview?: boolean;
     wizardStatus: string;
     parentSceneId: string | null;
     set: SceneSet | null;
@@ -1148,6 +1149,14 @@ function SceneRow({
                     {isSkipped && !hasFlag && (
                         <span className="inline-flex items-center rounded-full border border-amber-800/60 bg-amber-900/20 px-2 py-0.5 text-[10px] font-semibold text-amber-400">
                             Skipped
+                        </span>
+                    )}
+                    {scene.sceneNumberNeedsReview && (
+                        <span
+                            title="This scene number wasn't read cleanly from the script (missing, duplicated, or the margins disagree). Check it against the PDF."
+                            className="inline-flex items-center rounded-full border border-amber-800/60 bg-amber-900/20 px-2 py-0.5 text-[10px] font-semibold text-amber-400"
+                        >
+                            Check #
                         </span>
                     )}
                     {hasFlag && <ChangeFlagPill flag={scene.changeFlag} />}

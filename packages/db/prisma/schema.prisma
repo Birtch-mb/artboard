@@ -401,6 +401,8 @@ model Scene {
   pageCount            Decimal?      @db.Decimal(5, 3)
   changeFlag           ChangeFlag    @default(NONE)
   changeReviewed       Boolean       @default(false)
+  /// Number not read cleanly from the script (missing, margins disagree, or duplicated). Cleared when an AD edits the number.
+  sceneNumberNeedsReview Boolean     @default(false)
   wizardStatus         WizardStatus  @default(PENDING)
   sceneText            String?
   deletedAt            DateTime?

@@ -49,6 +49,7 @@ function formatScene(scene: any) {
     return {
         id: scene.id,
         sceneNumber: scene.sceneNumber,
+        sceneNumberNeedsReview: scene.sceneNumberNeedsReview ?? false,
         intExt: scene.intExt,
         scriptedLocationName: scene.scriptedLocationName,
         timeOfDay: scene.timeOfDay,
@@ -376,7 +377,8 @@ export class ScenesService {
 
         const updated = await this.prisma.scene.update({
             where: { id: sceneId },
-            data: dto,
+            // An AD setting the number confirms it.
+            data: dto.sceneNumber ? { ...dto, sceneNumberNeedsReview: false } : dto,
             include: SCENE_LIST_INCLUDE,
         });
 
