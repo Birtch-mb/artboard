@@ -66,6 +66,8 @@ const FURNITURE_RES: RegExp[] = [
     // Revision page headers: "BLUE REV. 11/20/26", "Pink Revisions (12/01/26) 23."
     /^(\d+[A-Z]?\.\s+)?(WHITE|BLUE|PINK|YELLOW|GREEN|GOLDENROD|BUFF|SALMON|CHERRY|TAN|GR[AE]Y|IVORY|DOUBLE\s+\w+)\s+(REV(ISION)?S?\.?|PAGES?)\b.*$/i,
     /^REV(ISED|ISION)?S?\.?\s*[(\d].*$/i,
+    // "BAVARIAN SALMON (07.21.26) 2.": title, colour and date of the revision, then the page number.
+    /^[A-Z0-9 '&.:-]{0,60}\b(WHITE|BLUE|PINK|YELLOW|GREEN|GOLDENROD|BUFF|SALMON|CHERRY|TAN|GR[AE]Y|IVORY)\b[A-Z0-9 '&.:-]*\(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\)\s*(\d+[A-Z]?\.?)?$/,
 ];
 
 // ALL-CAPS lines that look like character cues but are directions.
@@ -109,6 +111,9 @@ const TIME_KEYS = Object.keys(TIME_OF_DAY_MAP).sort((a, b) => b.length - a.lengt
 const normalizeSpace = (s: string) => s.replace(/[\t ]+/g, ' ').replace(/ {2,}/g, ' ').trim();
 const stripRevisionMarks = (s: string) => s.replace(/(\s+\*+)+$/, '').trim();
 const isFurniture = (line: string) => FURNITURE_RES.some((re) => re.test(line));
+
+/** Story-day codes production drafts add to headings: "D1", "N2", "D12A", "DAY 3". */
+const STORY_DAY_RE = /^(D|N|DAY|NIGHT)\s?\d{1,3}[A-Z]?$/i;
 
 function matchTimeOfDay(segment: string): { tod: TimeOfDay; rest: string } | null {
     const seg = segment.trim().toUpperCase();
@@ -197,11 +202,12 @@ export function parseHeadingLine(rawLine: string): HeadingParts | null {
         trailingNum = tailNums[0];
     }
 
-    // Peel trailing parentheticals: "(FLASHBACK)", "(1985)".
+    // Peel trailing parentheticals: "(FLASHBACK)", "(1985)". Story-day codes like "(N1)"
+    // or "(D2A)" are scheduling marks, not part of the location, and are dropped.
     const modifiers: string[] = [];
     let m: RegExpMatchArray | null;
     while ((m = rest.match(/\s*\(([^()]*)\)$/))) {
-        modifiers.unshift(m[1].trim());
+        if (!STORY_DAY_RE.test(m[1].trim())) modifiers.unshift(m[1].trim());
         rest = rest.slice(0, rest.length - m[0].length).trim();
     }
 
@@ -393,7 +399,7 @@ export function parseScreenplayText(rawText: string): ParseResult {
         if (!current) continue; // title page / preamble
 
         // Pagination artefacts that would make unchanged scenes look modified.
-        const clean = stripped.replace(/\s*\(CONT['’]D\)/gi, '');
+        const clean = stripRevisionMarks(stripped.replace(/\s*\(CONT['’]D\)/gi, ''));
         if (clean) current.body.push(clean);
     }
     flush();

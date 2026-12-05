@@ -57,6 +57,8 @@ describe('parseHeadingLine', () => {
         ['INT. HALL - MOMENTS LATER', { timeOfDay: 'MOMENTS_LATER' }],
         ['INT. HALL - DAY *', { location: 'HALL', timeOfDay: 'DAY' }],
         ['INT. BARN', { location: 'BARN', timeOfDay: 'DAY', hasTimeOfDay: false }],
+        ['INT. PRIMARY BEDROOM - NIGHT (N1)', { location: 'PRIMARY BEDROOM', timeOfDay: 'NIGHT' }],
+        ['INT. HALL - DAY (D12A) (FLASHBACK) 9 9', { leadingNum: '9', location: 'HALL (FLASHBACK)' }],
     ])('%s', (line, expected) => {
         expect(parseHeadingLine(line)).toMatchObject(expected);
     });
@@ -100,6 +102,18 @@ describe('parseScreenplayText', () => {
         const r = parseScreenplayText('1 INT. A - DAY 1\nTHE BRIDGE IS OMITTED\nSo is the rest.\n2 OMITTED 2\n3 - 4 OMITTED');
         expect(r.scenes[0].sceneText).toBe('THE BRIDGE IS OMITTED\nSo is the rest.');
         expect(r.omitted).toEqual(['2', '3-4']);
+    });
+
+    it('drops "TITLE COLOUR (date) page." revision headers and stray revision marks', () => {
+        const r = parseScreenplayText(
+            ['1 INT. A - DAY 1', 'Rain.', 'BAVARIAN SALMON (07.21.26) 2.', 'More rain.', 'SHOW CHERRY (24.07.26) 95.', "TRIX * (CONT'D)", 'Still raining.'].join('\n'),
+        );
+        expect(r.scenes[0].sceneText).toBe('Rain.\nMore rain.\nTRIX\nStill raining.');
+    });
+
+    it('keeps dialogue that merely mentions a colour and a date', () => {
+        const r = parseScreenplayText('1 INT. A - DAY 1\nShe wore the blue dress (06.12.24) to court.');
+        expect(r.scenes[0].sceneText).toBe('She wore the blue dress (06.12.24) to court.');
     });
 
     it('extracts character cues only when dialogue follows', () => {
