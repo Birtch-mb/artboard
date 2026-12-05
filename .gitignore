@@ -16,8 +16,6 @@ tsconfig.tsbuildinfo
 .env.test.local
 .env.production.local
 
-# Prisma
-apps/api/prisma/migrations/
 
 # Logs
 *.log
