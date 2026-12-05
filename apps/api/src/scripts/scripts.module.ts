@@ -11,5 +11,6 @@ import { ActivityModule } from '../activity/activity.module';
   imports: [PrismaModule, StorageModule, ActivityModule],
   controllers: [ScriptsController],
   providers: [ScriptsService, ScreenplayParserService, ProductionMemberGuard],
+  exports: [ScriptsService],
 })
 export class ScriptsModule { }

@@ -46,6 +46,14 @@ interface Scene {
     changeFlag: string;
     changeReviewed: boolean;
     sceneNumberNeedsReview?: boolean;
+    /** A likely earlier version of this scene, waiting for the AD to confirm. */
+    suggestedMatch?: {
+        sceneNumber: string;
+        intExt: string;
+        scriptedLocationName: string;
+        timeOfDay: string;
+        score: number;
+    } | null;
     wizardStatus: string;
     parentSceneId: string | null;
     set: SceneSet | null;
@@ -582,6 +590,120 @@ function CreateSetModal({
 
 // ─── Expanded Scene Detail ────────────────────────────────────────────────────
 
+/** Whether a scene's number or its link to the previous version still needs an AD's decision. */
+const needsIdentityReview = (s: Scene) =>
+    s.changeFlag !== 'OMITTED' && (!!s.sceneNumberNeedsReview || !!s.suggestedMatch);
+
+function SceneIdentityReview({
+    scene,
+    productionId,
+    token,
+    canEdit,
+    onUpdate,
+    onReload,
+}: {
+    scene: Scene;
+    productionId: string;
+    token: string;
+    canEdit: boolean;
+    onUpdate: (scene: Scene) => void;
+    onReload: () => void;
+}) {
+    const isPlaceholder = /^S\d+$/.test(scene.sceneNumber);
+    const [number, setNumber] = useState(isPlaceholder ? '' : scene.sceneNumber);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const match = scene.suggestedMatch;
+
+    const send = async (path: string, method: string, body: object) => {
+        setBusy(true);
+        setError('');
+        try {
+            const res = await fetch(`/api/proxy/productions/${productionId}/scenes/${scene.id}${path}`, {
+                method,
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify(body),
+            });
+            if (!res.ok) {
+                const data = await res.json().catch(() => null);
+                setError(data?.message ?? 'Could not save. Please try again.');
+                return;
+            }
+            onUpdate(await res.json());
+            // Linking scenes can add or remove OMITTED rows elsewhere in the list.
+            onReload();
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <div className="space-y-2">
+            {scene.sceneNumberNeedsReview && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-800/60 bg-amber-900/20 px-4 py-2.5">
+                    <span className="text-sm text-amber-200">
+                        {isPlaceholder
+                            ? 'No scene number was printed for this scene. Enter it from the script.'
+                            : 'This scene number wasn\'t read cleanly (duplicated, or the margins disagree). Check it against the PDF.'}
+                    </span>
+                    {canEdit && (
+                        <form
+                            className="flex items-center gap-2"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                if (number.trim()) send('', 'PATCH', { sceneNumber: number.trim() });
+                            }}
+                        >
+                            <input
+                                value={number}
+                                onChange={(e) => setNumber(e.target.value)}
+                                placeholder="e.g. 12A"
+                                maxLength={20}
+                                className="w-20 rounded border border-neutral-700 bg-neutral-900 px-2 py-1 font-mono text-sm text-white focus:border-amber-600 focus:outline-none"
+                            />
+                            <button
+                                type="submit"
+                                disabled={busy || !number.trim()}
+                                className="text-xs font-medium text-amber-300 border border-amber-700 rounded px-2.5 py-1 hover:bg-amber-800/30 transition-colors disabled:opacity-50"
+                            >
+                                Confirm number
+                            </button>
+                        </form>
+                    )}
+                </div>
+            )}
+            {match && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-800/60 bg-blue-900/20 px-4 py-2.5">
+                    <span className="text-sm text-blue-200">
+                        This looks like scene <span className="font-mono font-semibold">{match.sceneNumber}</span> from the previous
+                        version ({INT_EXT_LABELS[match.intExt] ?? match.intExt}. {match.scriptedLocationName}),{' '}
+                        {Math.round(match.score * 100)}% similar. Same scene?
+                    </span>
+                    {canEdit && (
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => send('/match', 'POST', { accept: true })}
+                                disabled={busy}
+                                className="text-xs font-medium text-blue-200 border border-blue-700 rounded px-2.5 py-1 hover:bg-blue-800/30 transition-colors disabled:opacity-50"
+                            >
+                                Same scene
+                            </button>
+                            <button
+                                onClick={() => send('/match', 'POST', { accept: false })}
+                                disabled={busy}
+                                className="text-xs font-medium text-neutral-300 border border-neutral-700 rounded px-2.5 py-1 hover:bg-neutral-800 transition-colors disabled:opacity-50"
+                            >
+                                New scene
+                            </button>
+                        </div>
+                    )}
+                </div>
+            )}
+            {error && <p className="text-xs text-red-400">{error}</p>}
+        </div>
+    );
+}
+
 function SceneDetail({
     scene,
     productionId,
@@ -594,6 +716,7 @@ function SceneDetail({
     token,
     showDeletions,
     onUpdate,
+    onReload,
     onSetCreated,
 }: {
     scene: Scene;
@@ -607,6 +730,7 @@ function SceneDetail({
     token: string;
     showDeletions: boolean;
     onUpdate: (scene: Scene) => void;
+    onReload: () => void;
     onSetCreated: (set: any) => void;
 }) {
     const [fullScene, setFullScene] = useState<any>(null);
@@ -764,6 +888,18 @@ function SceneDetail({
 
     return (
         <div className="px-6 pb-5 pt-3 border-t border-neutral-800/50 bg-neutral-900/30 space-y-4">
+            {needsIdentityReview(scene) && (
+                <SceneIdentityReview
+                    key={`${scene.sceneNumber}:${scene.suggestedMatch?.sceneNumber ?? ''}`}
+                    scene={scene}
+                    productionId={productionId}
+                    token={token}
+                    canEdit={canEdit}
+                    onUpdate={onUpdate}
+                    onReload={onReload}
+                />
+            )}
+
             {/* Change flag review banner */}
             {scene.changeFlag !== 'NONE' && !scene.changeReviewed && (
                 <div className="flex items-center justify-between rounded-lg border border-amber-800/60 bg-amber-900/20 px-4 py-2.5">
@@ -1059,6 +1195,7 @@ function SceneRow({
     token,
     showDeletions,
     onUpdate,
+    onReload,
     onSplit,
     onSetCreated,
     isSubScene,
@@ -1076,6 +1213,7 @@ function SceneRow({
     token: string;
     showDeletions: boolean;
     onUpdate: (scene: Scene) => void;
+    onReload: () => void;
     onSplit: (scene: Scene) => void;
     onSetCreated: (set: any) => void;
     isSubScene: boolean;
@@ -1145,18 +1283,26 @@ function SceneRow({
                 </span>
 
                 {/* Change flag / wizard status */}
-                <div className="shrink-0 w-28 flex justify-end items-center gap-1.5">
+                <div className="shrink-0 w-44 flex justify-end items-center gap-1.5 whitespace-nowrap">
                     {isSkipped && !hasFlag && (
                         <span className="inline-flex items-center rounded-full border border-amber-800/60 bg-amber-900/20 px-2 py-0.5 text-[10px] font-semibold text-amber-400">
                             Skipped
                         </span>
                     )}
-                    {scene.sceneNumberNeedsReview && (
+                    {scene.sceneNumberNeedsReview && scene.changeFlag !== 'OMITTED' && (
                         <span
                             title="This scene number wasn't read cleanly from the script (missing, duplicated, or the margins disagree). Check it against the PDF."
                             className="inline-flex items-center rounded-full border border-amber-800/60 bg-amber-900/20 px-2 py-0.5 text-[10px] font-semibold text-amber-400"
                         >
                             Check #
+                        </span>
+                    )}
+                    {scene.suggestedMatch && (
+                        <span
+                            title={`May be scene ${scene.suggestedMatch.sceneNumber} from the previous version. Open the scene to confirm.`}
+                            className="inline-flex items-center rounded-full border border-blue-800/60 bg-blue-900/20 px-2 py-0.5 text-[10px] font-semibold text-blue-300"
+                        >
+                            Match?
                         </span>
                     )}
                     {hasFlag && <ChangeFlagPill flag={scene.changeFlag} />}
@@ -1170,6 +1316,8 @@ function SceneRow({
             {isExpanded && (
                 <div>
                     <SceneDetail
+                        // Reload the detail (scene text diff, assets) when the scene's identity or flag changes.
+                        key={`${scene.changeFlag}:${scene.sceneNumber}`}
                         scene={scene}
                         productionId={productionId}
                         sets={sets}
@@ -1181,6 +1329,7 @@ function SceneRow({
                         token={token}
                         showDeletions={showDeletions}
                         onUpdate={onUpdate}
+                        onReload={onReload}
                         onSetCreated={onSetCreated}
                     />
                     {/* Split button */}
@@ -1294,7 +1443,7 @@ export default function SceneBreakdownClient({
 
     const [showAddPanel, setShowAddPanel] = useState(false);
     const [splitScene, setSplitScene] = useState<Scene | null>(null);
-    const [filter, setFilter] = useState<'all' | 'flagged' | 'skipped' | 'by-set'>('all');
+    const [filter, setFilter] = useState<'all' | 'flagged' | 'review' | 'skipped' | 'by-set'>('all');
     const [setIdFilter, setSetIdFilter] = useState('');
     const [showOmitted, setShowOmitted] = useState(false);
     const [autoAssigning, setAutoAssigning] = useState(false);
@@ -1335,6 +1484,8 @@ export default function SceneBreakdownClient({
 
         if (filter === 'flagged') {
             list = list.filter((s) => s.changeFlag !== 'NONE' && !s.changeReviewed);
+        } else if (filter === 'review') {
+            list = list.filter(needsIdentityReview);
         } else if (filter === 'skipped') {
             list = list.filter((s) => s.wizardStatus === 'SKIPPED');
         } else if (filter === 'by-set' && setIdFilter) {
@@ -1375,6 +1526,15 @@ export default function SceneBreakdownClient({
     const handleSceneUpdated = (updated: Scene) => {
         setScenes((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
     };
+
+    const reviewCount = useMemo(() => scenes.filter(needsIdentityReview).length, [scenes]);
+
+    const reloadScenes = useCallback(async () => {
+        const res = await fetch(`/api/proxy/productions/${productionId}/scripts/${scriptId}/scenes`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) setScenes(await res.json());
+    }, [productionId, scriptId, token]);
 
     const handleSplitResult = (result: { parent: Scene; children: Scene[] }) => {
         setScenes((prev) => {
@@ -1435,7 +1595,9 @@ export default function SceneBreakdownClient({
             {/* Toolbar */}
             <div className="flex flex-wrap items-center gap-3 justify-between">
                 <div className="flex items-center gap-2">
-                    {(['all', 'flagged', 'skipped', 'by-set'] as const).map((f) => (
+                    {(['all', 'flagged', 'review', 'skipped', 'by-set'] as const)
+                        .filter((f) => f !== 'review' || reviewCount > 0 || filter === 'review')
+                        .map((f) => (
                         <button
                             key={f}
                             onClick={() => setFilter(f)}
@@ -1444,7 +1606,7 @@ export default function SceneBreakdownClient({
                                 : 'text-neutral-500 hover:text-neutral-200 hover:bg-neutral-800'
                                 }`}
                         >
-                            {f === 'all' ? 'All' : f === 'flagged' ? 'Flagged' : f === 'skipped' ? 'Skipped' : 'By Set'}
+                            {f === 'all' ? 'All' : f === 'flagged' ? 'Flagged' : f === 'review' ? `Needs review (${reviewCount})` : f === 'skipped' ? 'Skipped' : 'By Set'}
                         </button>
                     ))}
 
@@ -1575,7 +1737,7 @@ export default function SceneBreakdownClient({
                     <div className="w-16 shrink-0 hidden lg:block text-center">Pages</div>
                     <div className="w-12 shrink-0 text-center hidden sm:block">Cast</div>
                     <div className="w-12 shrink-0 text-center">Assets</div>
-                    <div className="w-24 shrink-0 text-right">Flag</div>
+                    <div className="w-44 shrink-0 text-right">Flag</div>
                 </div>
 
                 {/* Rows */}
@@ -1583,6 +1745,8 @@ export default function SceneBreakdownClient({
                     <div className="flex flex-col items-center justify-center py-16 text-center px-6">
                         {filter === 'flagged' ? (
                             <p className="text-neutral-500">No unreviewed change flags.</p>
+                        ) : filter === 'review' ? (
+                            <p className="text-neutral-500">Every scene number and match is confirmed.</p>
                         ) : filter === 'skipped' ? (
                             <p className="text-neutral-500">No skipped scenes.</p>
                         ) : (
@@ -1631,6 +1795,7 @@ export default function SceneBreakdownClient({
                                     canAssignAsset={canAssignAsset}
                                     token={token}
                                     onUpdate={handleSceneUpdated}
+                                    onReload={reloadScenes}
                                     onSplit={setSplitScene}
                                     onSetCreated={handleSetCreated}
                                     isSubScene={!!scene.parentSceneId}

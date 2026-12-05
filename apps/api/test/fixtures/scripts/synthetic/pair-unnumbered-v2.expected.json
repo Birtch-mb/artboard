@@ -1,0 +1,68 @@
+{
+  "description": "Unnumbered v2: 1-3 rewritten, a new scene after 3, the harbour cafe scene cut, 4 and 6 unchanged.",
+  "scenes": [
+    {
+      "sceneNumber": "S1",
+      "sceneNumberNeedsReview": true,
+      "intExt": "INT",
+      "scriptedLocationName": "FERRY TERMINAL",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "MARGUERITE",
+        "OTTO"
+      ]
+    },
+    {
+      "sceneNumber": "S2",
+      "sceneNumberNeedsReview": true,
+      "intExt": "EXT",
+      "scriptedLocationName": "FERRY DOCK",
+      "timeOfDay": "CONTINUOUS",
+      "characters": [
+        "DECKHAND",
+        "OTTO"
+      ]
+    },
+    {
+      "sceneNumber": "S3",
+      "sceneNumberNeedsReview": true,
+      "intExt": "INT",
+      "scriptedLocationName": "FERRY - CABIN",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "MARGUERITE"
+      ]
+    },
+    {
+      "sceneNumber": "S4",
+      "sceneNumberNeedsReview": true,
+      "intExt": "EXT",
+      "scriptedLocationName": "FERRY - DECK",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "OTTO"
+      ]
+    },
+    {
+      "sceneNumber": "S5",
+      "sceneNumberNeedsReview": true,
+      "intExt": "EXT",
+      "scriptedLocationName": "HARBOUR WALL",
+      "timeOfDay": "DAWN",
+      "characters": [
+        "OTTO"
+      ]
+    },
+    {
+      "sceneNumber": "S6",
+      "sceneNumberNeedsReview": true,
+      "intExt": "EXT",
+      "scriptedLocationName": "COAST ROAD",
+      "timeOfDay": "DAY",
+      "characters": [
+        "OTTO"
+      ]
+    }
+  ],
+  "omitted": []
+}

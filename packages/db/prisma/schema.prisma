@@ -37,6 +37,7 @@ model Production {
   assetTags     AssetTag[]
   scripts       Script[]
   scenes        Scene[]
+  sceneKeys     SceneKey[]
   characters    Character[]
   schedules     Schedule[]
   ganttPhases   GanttPhase[]
@@ -328,10 +329,14 @@ model ContinuityEvent {
   createdAt   DateTime              @default(now())
   updatedAt   DateTime              @updatedAt
 
+  /// The logical scene this event belongs to; follows the scene through renumbering.
+  sceneKeyId  String?
   asset       Asset                 @relation(fields: [assetId], references: [id])
+  sceneKey    SceneKey?             @relation(fields: [sceneKeyId], references: [id], onDelete: SetNull)
   files       ContinuityEventFile[]
 
   @@index([assetId])
+  @@index([sceneKeyId])
 }
 
 enum ContinuityState {
@@ -405,10 +410,17 @@ model Scene {
   sceneNumberNeedsReview Boolean     @default(false)
   wizardStatus         WizardStatus  @default(PENDING)
   sceneText            String?
+  /// The logical scene this row is one version of.
+  sceneKeyId           String
+  /// A likely earlier version of this scene, found by heading and text similarity. Waiting for an AD to confirm or reject.
+  suggestedSceneKeyId  String?
+  suggestedMatchScore  Float?
   deletedAt            DateTime?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
+  sceneKey             SceneKey         @relation("SceneKeyScenes", fields: [sceneKeyId], references: [id])
+  suggestedSceneKey    SceneKey?        @relation("SceneKeySuggestions", fields: [suggestedSceneKeyId], references: [id], onDelete: SetNull)
   script               Script           @relation(fields: [scriptId], references: [id])
   production           Production       @relation(fields: [productionId], references: [id])
   parent               Scene?           @relation("SceneSplit", fields: [parentSceneId], references: [id])
@@ -420,6 +432,26 @@ model Scene {
   departmentNotes      SceneDepartmentNote[]
 
   @@index([scriptId])
+  @@index([productionId])
+  @@index([sceneKeyId])
+}
+
+/// One logical scene in a production, stable across script versions. Each script
+/// version has its own Scene row pointing here.
+model SceneKey {
+  id               String            @id @default(uuid())
+  productionId     String
+  /// The scene's number, once read cleanly from a script or confirmed by an AD. Null until then.
+  canonicalNumber  String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  production       Production        @relation(fields: [productionId], references: [id])
+  scenes           Scene[]           @relation("SceneKeyScenes")
+  suggestedFor     Scene[]           @relation("SceneKeySuggestions")
+  continuityEvents ContinuityEvent[]
+
+  @@unique([productionId, canonicalNumber])
   @@index([productionId])
 }
 

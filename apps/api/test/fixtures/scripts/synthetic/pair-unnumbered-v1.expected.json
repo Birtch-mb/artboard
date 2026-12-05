@@ -1,0 +1,67 @@
+{
+  "description": "The pair as an unnumbered writer's draft: scenes must be linked across versions by their text.",
+  "scenes": [
+    {
+      "sceneNumber": "S1",
+      "sceneNumberNeedsReview": true,
+      "intExt": "INT",
+      "scriptedLocationName": "FERRY TERMINAL",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "MARGUERITE",
+        "OTTO"
+      ]
+    },
+    {
+      "sceneNumber": "S2",
+      "sceneNumberNeedsReview": true,
+      "intExt": "EXT",
+      "scriptedLocationName": "FERRY DOCK",
+      "timeOfDay": "CONTINUOUS",
+      "characters": [
+        "OTTO"
+      ]
+    },
+    {
+      "sceneNumber": "S3",
+      "sceneNumberNeedsReview": true,
+      "intExt": "INT",
+      "scriptedLocationName": "FERRY - CABIN",
+      "timeOfDay": "NIGHT",
+      "characters": [
+        "MARGUERITE"
+      ]
+    },
+    {
+      "sceneNumber": "S4",
+      "sceneNumberNeedsReview": true,
+      "intExt": "EXT",
+      "scriptedLocationName": "HARBOUR WALL",
+      "timeOfDay": "DAWN",
+      "characters": [
+        "OTTO"
+      ]
+    },
+    {
+      "sceneNumber": "S5",
+      "sceneNumberNeedsReview": true,
+      "intExt": "INT",
+      "scriptedLocationName": "HARBOUR CAFE",
+      "timeOfDay": "DAY",
+      "characters": [
+        "MARGUERITE"
+      ]
+    },
+    {
+      "sceneNumber": "S6",
+      "sceneNumberNeedsReview": true,
+      "intExt": "EXT",
+      "scriptedLocationName": "COAST ROAD",
+      "timeOfDay": "DAY",
+      "characters": [
+        "OTTO"
+      ]
+    }
+  ],
+  "omitted": []
+}

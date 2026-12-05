@@ -9,6 +9,7 @@ import { CreateSceneDto } from './dto/create-scene.dto';
 import { UpdateSceneDto } from './dto/update-scene.dto';
 import { SplitSceneDto } from './dto/split-scene.dto';
 import { stripWatermark } from '../common/utils/strip-watermark';
+import { SceneKeysService } from './scene-keys.service';
 
 function parseSceneNumber(num: string): { leadingAlpha: string; prefix: number; suffix: string } {
     const match = num.match(/^([A-Za-z]*)(\d+)([A-Za-z]*)$/);
@@ -45,11 +46,20 @@ const SCENE_LIST_INCLUDE = {
     },
 };
 
-function formatScene(scene: any) {
+interface SuggestedMatch {
+    sceneNumber: string;
+    intExt: string;
+    scriptedLocationName: string;
+    timeOfDay: string;
+    score: number;
+}
+
+function formatScene(scene: any, suggestedMatch: SuggestedMatch | null = null) {
     return {
         id: scene.id,
         sceneNumber: scene.sceneNumber,
         sceneNumberNeedsReview: scene.sceneNumberNeedsReview ?? false,
+        suggestedMatch,
         intExt: scene.intExt,
         scriptedLocationName: scene.scriptedLocationName,
         timeOfDay: scene.timeOfDay,
@@ -76,7 +86,41 @@ function formatScene(scene: any) {
 
 @Injectable()
 export class ScenesService {
-    constructor(private readonly prisma: PrismaService) { }
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly sceneKeys: SceneKeysService,
+    ) { }
+
+    /**
+     * The previous-version scenes that suggested matches point at, keyed by scene id,
+     * so the AD can see what each scene might be.
+     */
+    private async suggestedMatches(
+        scenes: { id: string; suggestedSceneKeyId: string | null; suggestedMatchScore: number | null }[],
+        diffFromId: string | null,
+    ): Promise<Map<string, SuggestedMatch>> {
+        const keyIds = scenes.map((s) => s.suggestedSceneKeyId).filter((k): k is string => !!k);
+        if (!diffFromId || keyIds.length === 0) return new Map();
+        const prev = await this.prisma.scene.findMany({
+            where: { scriptId: diffFromId, sceneKeyId: { in: keyIds }, deletedAt: null },
+            select: { sceneKeyId: true, sceneNumber: true, intExt: true, scriptedLocationName: true, timeOfDay: true },
+        });
+        const byKey = new Map(prev.map((p) => [p.sceneKeyId, p]));
+        const out = new Map<string, SuggestedMatch>();
+        for (const s of scenes) {
+            const p = s.suggestedSceneKeyId ? byKey.get(s.suggestedSceneKeyId) : undefined;
+            if (p) {
+                out.set(s.id, {
+                    sceneNumber: p.sceneNumber,
+                    intExt: p.intExt,
+                    scriptedLocationName: p.scriptedLocationName,
+                    timeOfDay: p.timeOfDay,
+                    score: s.suggestedMatchScore ?? 0,
+                });
+            }
+        }
+        return out;
+    }
 
     async createScene(
         productionId: string,
@@ -107,10 +151,11 @@ export class ScenesService {
             );
         }
 
-        const scene = await this.prisma.scene.create({
+        const scene = await this.prisma.$transaction(async (tx) => tx.scene.create({
             data: {
                 scriptId,
                 productionId,
+                sceneKeyId: (await this.sceneKeys.keyForNumber(tx, productionId, dto.sceneNumber)).id,
                 sceneNumber: dto.sceneNumber,
                 intExt: dto.intExt,
                 scriptedLocationName: dto.scriptedLocationName,
@@ -121,7 +166,7 @@ export class ScenesService {
                 sceneText: dto.sceneText ?? null,
             },
             include: SCENE_LIST_INCLUDE,
-        });
+        }));
 
         return formatScene(scene);
     }
@@ -129,7 +174,7 @@ export class ScenesService {
     async listScenes(
         productionId: string,
         scriptId: string,
-        filters: { changeFlag?: string; setId?: string },
+        filters: { changeFlag?: string; setId?: string; needsReview?: boolean },
     ): Promise<any[]> {
         const script = await this.prisma.script.findFirst({
             where: { id: scriptId, productionId },
@@ -143,15 +188,20 @@ export class ScenesService {
         if (filters.setId) {
             where.setId = filters.setId;
         }
+        if (filters.needsReview) {
+            where.changeFlag = { not: 'OMITTED' };
+            where.OR = [{ sceneNumberNeedsReview: true }, { suggestedSceneKeyId: { not: null } }];
+        }
 
         const scenes = await this.prisma.scene.findMany({
             where,
             include: SCENE_LIST_INCLUDE,
         });
+        const suggestions = await this.suggestedMatches(scenes, script.diffFromId);
 
         return scenes
             .sort((a, b) => compareSceneNumbers(a.sceneNumber, b.sceneNumber))
-            .map(formatScene);
+            .map((s) => formatScene(s, suggestions.get(s.id) ?? null));
     }
 
     async getScene(productionId: string, sceneId: string): Promise<any> {
@@ -212,7 +262,7 @@ export class ScenesService {
             const prevScene = await this.prisma.scene.findFirst({
                 where: {
                     scriptId: scene.script.diffFromId,
-                    sceneNumber: scene.sceneNumber,
+                    sceneKeyId: scene.sceneKeyId,
                     deletedAt: null,
                 },
                 select: { sceneText: true },
@@ -222,8 +272,10 @@ export class ScenesService {
             }
         }
 
+        const suggestion = (await this.suggestedMatches([scene], scene.script.diffFromId)).get(scene.id) ?? null;
+
         return {
-            ...formatScene(scene),
+            ...formatScene(scene, suggestion),
             sceneText: stripWatermark(scene.sceneText ?? null, watermarkName),
             previousRawText,
             assets: scene.assetAssignments.map((a) => a.asset),
@@ -358,13 +410,15 @@ export class ScenesService {
         });
         if (!scene) throw new NotFoundException('Scene not found');
 
-        // Validate sceneNumber uniqueness if changing it
+        // Validate sceneNumber uniqueness if changing it. An OMITTED placeholder doesn't
+        // count: giving its number to a scene says the scene wasn't cut after all.
         if (dto.sceneNumber && dto.sceneNumber !== scene.sceneNumber) {
             const existing = await this.prisma.scene.findFirst({
                 where: {
                     scriptId: scene.scriptId,
                     sceneNumber: dto.sceneNumber,
                     deletedAt: null,
+                    changeFlag: { not: 'OMITTED' },
                     id: { not: sceneId },
                 },
             });
@@ -375,14 +429,29 @@ export class ScenesService {
             }
         }
 
-        const updated = await this.prisma.scene.update({
-            where: { id: sceneId },
-            // An AD setting the number confirms it.
-            data: dto.sceneNumber ? { ...dto, sceneNumberNeedsReview: false } : dto,
-            include: SCENE_LIST_INCLUDE,
+        const { sceneNumber, ...rest } = dto;
+        await this.prisma.$transaction(async (tx) => {
+            if (Object.keys(rest).length) await tx.scene.update({ where: { id: sceneId }, data: rest });
+            // An AD setting the number confirms it, and decides which logical scene this is.
+            if (sceneNumber) await this.sceneKeys.confirmNumber(tx, productionId, sceneId, sceneNumber);
         });
 
-        return formatScene(updated);
+        return this.formatOne(sceneId);
+    }
+
+    /** Confirm ("same scene") or reject ("new scene") a suggested match with the previous version. */
+    async resolveMatch(productionId: string, sceneId: string, accept: boolean): Promise<any> {
+        await this.sceneKeys.resolveSuggestion(productionId, sceneId, accept);
+        return this.formatOne(sceneId);
+    }
+
+    private async formatOne(sceneId: string): Promise<any> {
+        const scene = await this.prisma.scene.findUniqueOrThrow({
+            where: { id: sceneId },
+            include: { ...SCENE_LIST_INCLUDE, script: { select: { diffFromId: true } } },
+        });
+        const suggestion = (await this.suggestedMatches([scene], scene.script.diffFromId)).get(scene.id) ?? null;
+        return formatScene(scene, suggestion);
     }
 
     async deleteScene(productionId: string, sceneId: string): Promise<any> {
@@ -460,12 +529,14 @@ export class ScenesService {
         // Create sub-scenes
         const parentAssetIds = parent.assetAssignments.map((a) => a.assetId);
 
-        const createdChildren = await Promise.all(
-            dto.subScenes.map((sub) =>
-                this.prisma.scene.create({
+        const createdChildren = await this.prisma.$transaction(async (tx) => {
+            const created = [];
+            for (const sub of dto.subScenes) {
+                created.push(await tx.scene.create({
                     data: {
                         scriptId: parent.scriptId,
                         productionId,
+                        sceneKeyId: (await this.sceneKeys.keyForNumber(tx, productionId, sub.sceneNumber)).id,
                         sceneNumber: sub.sceneNumber,
                         parentSceneId: parent.id,
                         intExt: parent.intExt,
@@ -479,9 +550,10 @@ export class ScenesService {
                         },
                     },
                     include: SCENE_LIST_INCLUDE,
-                }),
-            ),
-        );
+                }));
+            }
+            return created;
+        });
 
         const updatedParent = await this.prisma.scene.findFirst({
             where: { id: sceneId },
@@ -490,7 +562,7 @@ export class ScenesService {
 
         return {
             parent: formatScene(updatedParent!),
-            children: createdChildren.map(formatScene),
+            children: createdChildren.map((c) => formatScene(c)),
         };
     }
 

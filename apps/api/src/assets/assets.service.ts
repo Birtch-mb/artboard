@@ -496,11 +496,21 @@ export class AssetsService {
         });
     }
 
+    /** The logical scene with this confirmed number, so the event follows it through renumbering. */
+    private async sceneKeyIdFor(productionId: string, sceneNumber: string): Promise<string | null> {
+        const key = await this.prisma.sceneKey.findUnique({
+            where: { productionId_canonicalNumber: { productionId, canonicalNumber: sceneNumber } },
+            select: { id: true },
+        });
+        return key?.id ?? null;
+    }
+
     async createContinuityEvent(productionId: string, assetId: string, dto: CreateContinuityDto) {
         await this.prisma.asset.findFirstOrThrow({ where: { id: assetId, productionId, deletedAt: null } });
         return this.prisma.continuityEvent.create({
             data: {
                 assetId,
+                sceneKeyId: await this.sceneKeyIdFor(productionId, dto.sceneNumber),
                 sceneNumber: dto.sceneNumber,
                 state: dto.state,
                 notes: dto.notes
@@ -515,6 +525,7 @@ export class AssetsService {
         return this.prisma.continuityEvent.update({
             where: { id: continuityEventId },
             data: {
+                ...(dto.sceneNumber !== undefined ? { sceneKeyId: await this.sceneKeyIdFor(productionId, dto.sceneNumber) } : {}),
                 sceneNumber: dto.sceneNumber,
                 state: dto.state,
                 notes: dto.notes

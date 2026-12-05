@@ -16,6 +16,7 @@ import { SplitSceneDto } from './dto/split-scene.dto';
 import { AssignSetDto } from './dto/assign-set.dto';
 import { AssignAssetDto } from './dto/assign-asset.dto';
 import { ReviewSceneDto } from './dto/review-scene.dto';
+import { ResolveMatchDto } from './dto/resolve-match.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { ProductionMemberGuard } from '../common/guards/production-member.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -45,8 +46,9 @@ export class ScenesController {
         @Param('scriptId') scriptId: string,
         @Query('changeFlag') changeFlag?: string,
         @Query('setId') setId?: string,
+        @Query('needsReview') needsReview?: string,
     ) {
-        return this.scenesService.listScenes(productionId, scriptId, { changeFlag, setId });
+        return this.scenesService.listScenes(productionId, scriptId, { changeFlag, setId, needsReview: needsReview === 'true' });
     }
 
     @Post('scripts/:scriptId/scenes/auto-assign-sets')
@@ -95,6 +97,16 @@ export class ScenesController {
         @Body() dto: ReviewSceneDto,
     ) {
         return this.scenesService.reviewScene(productionId, sceneId, dto.changeReviewed);
+    }
+
+    @Post('scenes/:sceneId/match')
+    @Roles(Role.ART_DIRECTOR, Role.PRODUCTION_DESIGNER)
+    resolveMatch(
+        @Param('productionId') productionId: string,
+        @Param('sceneId') sceneId: string,
+        @Body() dto: ResolveMatchDto,
+    ) {
+        return this.scenesService.resolveMatch(productionId, sceneId, dto.accept);
     }
 
     @Post('scenes/:sceneId/split')

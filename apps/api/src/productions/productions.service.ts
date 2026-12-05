@@ -120,7 +120,9 @@ export class ProductionsService {
       await tx.sceneSchedule.deleteMany({ where: { scene: { productionId: id } } });
       await tx.sceneCharacter.deleteMany({ where: { scene: { productionId: id } } });
       await tx.sceneAsset.deleteMany({ where: { scene: { productionId: id } } });
+      await tx.sceneDepartmentNote.deleteMany({ where: { scene: { productionId: id } } });
       await tx.scene.deleteMany({ where: { productionId: id } });
+      await tx.sceneKey.deleteMany({ where: { productionId: id } });
       await tx.script.deleteMany({ where: { productionId: id } });
 
       // Asset tree

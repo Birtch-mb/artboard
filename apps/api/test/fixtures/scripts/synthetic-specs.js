@@ -388,4 +388,16 @@ module.exports = [
         continueds: true,
         scenes: pairScenes('v2'),
     },
+    {
+        name: 'pair-unnumbered-v1',
+        description: 'The pair as an unnumbered writer\'s draft: scenes must be linked across versions by their text.',
+        numbering: 'none',
+        scenes: pairScenes('v1'),
+    },
+    {
+        name: 'pair-unnumbered-v2',
+        description: 'Unnumbered v2: 1-3 rewritten, a new scene after 3, the harbour cafe scene cut, 4 and 6 unchanged.',
+        numbering: 'none',
+        scenes: pairScenes('v2').filter((s) => !s.omitted),
+    },
 ];
