@@ -159,6 +159,12 @@ export class AssetsService {
                 include: {
                     tags: { include: { tag: true } },
                     setAssignments: { include: { set: true } },
+                    sceneAssignments: {
+                        where: { scene: { deletedAt: null } },
+                        include: {
+                            scene: { select: { id: true, sceneNumber: true, scriptId: true } },
+                        },
+                    },
                     _count: { select: { setAssignments: true } },
                 },
                 orderBy: { createdAt: 'desc' },
@@ -170,10 +176,11 @@ export class AssetsService {
             }),
         ]);
 
-        // Build departmentCounts with all 7 departments always present (0 if none)
+        // Build departmentCounts with all departments always present (0 if none)
         const departmentCounts: Record<string, number> = {
             PROPS: 0, GRAPHICS: 0, SPFX: 0, SET_DEC: 0,
             CONSTRUCTION: 0, PICTURE_CARS: 0, OTHER: 0,
+            ART: 0, SCENIC: 0, GREENS: 0, VFX: 0, GRIP: 0, ELECTRIC: 0, LOCATION: 0, CAMERA: 0, PLAYBACK: 0,
         };
         for (const row of departmentCountsRaw) {
             departmentCounts[row.department] = row._count.department;
@@ -202,6 +209,7 @@ export class AssetsService {
                 ...a,
                 tags: asset.tags.map(t => t.tag),
                 sets: asset.setAssignments.map(s => s.set),
+                scenes: asset.sceneAssignments.map(sa => sa.scene),
             };
         });
 
@@ -223,6 +231,14 @@ export class AssetsService {
                 setAssignments: { include: { set: true } },
                 files: { orderBy: { uploadedAt: 'desc' } },
                 continuityEvents: { orderBy: { sceneNumber: 'asc' } },
+                sceneAssignments: {
+                    where: { scene: { deletedAt: null } },
+                    include: {
+                        scene: {
+                            select: { id: true, sceneNumber: true, scriptId: true, scriptedLocationName: true },
+                        },
+                    },
+                },
                 _count: {
                     select: { tags: true, setAssignments: true, files: true, continuityEvents: true }
                 }
@@ -242,6 +258,7 @@ export class AssetsService {
             ...a,
             tags: asset.tags.map(t => t.tag),
             sets: asset.setAssignments.map(s => s.set),
+            scenes: asset.sceneAssignments.map(sa => sa.scene),
         };
     }
 

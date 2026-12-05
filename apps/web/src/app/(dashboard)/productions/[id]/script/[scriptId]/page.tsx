@@ -36,7 +36,7 @@ export default async function SceneBreakdownPage({
                 client.get<any>(`/productions/${params.id}/scripts/${params.scriptId}`),
                 client.get<any[]>(`/productions/${params.id}/scripts/${params.scriptId}/scenes`),
                 client.get<any[]>(`/productions/${params.id}/sets`),
-                client.get<any[]>(`/productions/${params.id}/assets`),
+                client.get<{ assets: any[] }>(`/productions/${params.id}/assets`),
                 client.get<any[]>(`/productions/${params.id}/characters`),
                 client.get<{ url: string }>(
                     `/productions/${params.id}/scripts/${params.scriptId}/url`,
@@ -54,7 +54,7 @@ export default async function SceneBreakdownPage({
         script = scriptData;
         scenes = scenesData;
         sets = setsData.filter((s: any) => !s.deletedAt);
-        assets = assetsData.filter((a: any) => !a.deletedAt);
+        assets = assetsData.assets.filter((a: any) => !a.deletedAt);
         characters = charactersData;
         pdfUrl = urlData.url;
         showScriptDeletions = userPrefs.showScriptDeletions ?? true;

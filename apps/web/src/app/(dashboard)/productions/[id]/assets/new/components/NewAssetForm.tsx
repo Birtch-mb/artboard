@@ -5,11 +5,20 @@ import { useRouter } from 'next/navigation';
 import { createApiClient } from '@/lib/api-client';
 
 const ASSET_DEPARTMENTS = [
+    { value: 'ART', label: 'Art' },
     { value: 'PROPS', label: 'Props' },
     { value: 'SET_DEC', label: 'Set Dec' },
+    { value: 'CONSTRUCTION', label: 'Construction' },
+    { value: 'SCENIC', label: 'Scenic' },
+    { value: 'GREENS', label: 'Greens' },
     { value: 'GRAPHICS', label: 'Graphics' },
     { value: 'SPFX', label: 'SPFX' },
-    { value: 'CONSTRUCTION', label: 'Construction' },
+    { value: 'VFX', label: 'VFX' },
+    { value: 'GRIP', label: 'Grip' },
+    { value: 'ELECTRIC', label: 'Electric' },
+    { value: 'LOCATION', label: 'Location' },
+    { value: 'CAMERA', label: 'Camera' },
+    { value: 'PLAYBACK', label: 'Playback' },
     { value: 'PICTURE_CARS', label: 'Picture Cars' },
     { value: 'OTHER', label: 'Other' },
 ];

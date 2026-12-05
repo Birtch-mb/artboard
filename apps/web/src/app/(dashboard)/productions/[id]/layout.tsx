@@ -4,21 +4,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import NotificationBell from './components/NotificationBell';
 
-const NAV_ITEMS = [
-  { label: 'Dashboard', href: '' },
-  { label: 'Script', href: '/script' },
-  { label: 'Schedule', href: '/schedule' },
-  { label: 'Sets', href: '/sets' },
-  { label: 'Assets', href: '/assets' },
-  { label: 'Characters', href: '/characters' },
-  { label: 'Locations', href: '/locations' },
-  { label: 'Budget', href: '/budget' },
-];
-
 interface Production {
   id: string;
   name: string;
   status: string;
+}
+
+interface ScriptSummary {
+  id: string;
+  uploadedAt: string;
 }
 
 export default async function ProductionLayout({
@@ -32,12 +26,37 @@ export default async function ProductionLayout({
   if (!session?.accessToken) return null;
 
   let production: Production;
+  let latestScriptId: string | null = null;
   try {
     const client = createApiClient(session.accessToken);
     production = await client.get<Production>(`/productions/${params.id}`);
+
+    const scripts = await client
+      .get<ScriptSummary[]>(`/productions/${params.id}/scripts`)
+      .catch(() => [] as ScriptSummary[]);
+    if (scripts.length > 0) {
+      latestScriptId = [...scripts].sort(
+        (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
+      )[0].id;
+    }
   } catch {
     notFound();
   }
+
+  const navItems = [
+    { label: 'Dashboard', href: '' },
+    { label: 'Script', href: '/script' },
+    {
+      label: 'Scene Breakdown',
+      href: latestScriptId ? `/script/${latestScriptId}` : '/script',
+    },
+    { label: 'Schedule', href: '/schedule' },
+    { label: 'Sets', href: '/sets' },
+    { label: 'Departments', href: '/assets' },
+    { label: 'Characters', href: '/characters' },
+    { label: 'Locations', href: '/locations' },
+    { label: 'Budget', href: '/budget' },
+  ];
 
   return (
     <div className="flex min-h-[calc(100vh-53px)]">
@@ -56,7 +75,7 @@ export default async function ProductionLayout({
         </div>
 
         <nav className="flex-1 px-2 py-3 space-y-0.5">
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <Link
               key={item.label}
               href={`/productions/${params.id}${item.href}`}

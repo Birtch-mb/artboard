@@ -6,6 +6,15 @@ export enum AssetDepartment {
     CONSTRUCTION = 'CONSTRUCTION',
     PICTURE_CARS = 'PICTURE_CARS',
     OTHER = 'OTHER',
+    ART = 'ART',
+    SCENIC = 'SCENIC',
+    GREENS = 'GREENS',
+    VFX = 'VFX',
+    GRIP = 'GRIP',
+    ELECTRIC = 'ELECTRIC',
+    LOCATION = 'LOCATION',
+    CAMERA = 'CAMERA',
+    PLAYBACK = 'PLAYBACK',
 }
 
 export enum AssetSubDepartment {

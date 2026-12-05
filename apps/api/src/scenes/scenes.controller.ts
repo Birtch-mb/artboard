@@ -49,6 +49,15 @@ export class ScenesController {
         return this.scenesService.listScenes(productionId, scriptId, { changeFlag, setId });
     }
 
+    @Post('scripts/:scriptId/scenes/auto-assign-sets')
+    @Roles(Role.ART_DIRECTOR, Role.PRODUCTION_DESIGNER)
+    autoAssignSets(
+        @Param('productionId') productionId: string,
+        @Param('scriptId') scriptId: string,
+    ) {
+        return this.scenesService.autoAssignSets(productionId, scriptId);
+    }
+
     // --- Scene operations via sceneId ---
 
     @Get('scenes/:sceneId')
@@ -106,6 +115,37 @@ export class ScenesController {
         @Body() dto: AssignSetDto,
     ) {
         return this.scenesService.assignSet(productionId, sceneId, dto.setId ?? null);
+    }
+
+    @Post('scenes/:sceneId/departments/:department')
+    @Roles(Role.ART_DIRECTOR, Role.PRODUCTION_DESIGNER)
+    setSceneDepartment(
+        @Param('productionId') productionId: string,
+        @Param('sceneId') sceneId: string,
+        @Param('department') department: string,
+    ) {
+        return this.scenesService.setSceneDepartment(productionId, sceneId, department);
+    }
+
+    @Delete('scenes/:sceneId/departments/:department')
+    @Roles(Role.ART_DIRECTOR, Role.PRODUCTION_DESIGNER)
+    removeSceneDepartment(
+        @Param('productionId') productionId: string,
+        @Param('sceneId') sceneId: string,
+        @Param('department') department: string,
+    ) {
+        return this.scenesService.removeSceneDepartment(productionId, sceneId, department);
+    }
+
+    @Patch('scenes/:sceneId/departments/:department/items')
+    @Roles(Role.ART_DIRECTOR, Role.PRODUCTION_DESIGNER)
+    setSceneDepartmentItems(
+        @Param('productionId') productionId: string,
+        @Param('sceneId') sceneId: string,
+        @Param('department') department: string,
+        @Body() body: { items: string[] },
+    ) {
+        return this.scenesService.setSceneDepartmentItems(productionId, sceneId, department, body?.items ?? []);
     }
 
     @Post('scenes/:sceneId/assets')

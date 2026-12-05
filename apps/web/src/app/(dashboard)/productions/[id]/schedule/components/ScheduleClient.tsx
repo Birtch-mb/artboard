@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { Plus, X, Calendar, Loader2, Trash2, LayoutList, AlignLeft, History, Send } from 'lucide-react';
+import { Plus, X, Calendar, Loader2, Trash2, LayoutList, AlignLeft, History, Send, CalendarDays } from 'lucide-react';
 import { GanttView } from './GanttView';
+import { CalendarView } from './CalendarView';
 import { useEffect } from 'react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -569,7 +570,7 @@ export default function ScheduleClient({ initialSchedule, productionId, canEdit,
   const [isAddSceneModalOpen, setIsAddSceneModalOpen] = useState(false);
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [publishLabel, setPublishLabel] = useState('');
-  const [viewMode, setViewMode] = useState<'schedule' | 'gantt' | 'history'>('schedule');
+  const [viewMode, setViewMode] = useState<'schedule' | 'calendar' | 'gantt' | 'history'>('schedule');
 
   const scheduleBase = `${API_URL}/productions/${productionId}/schedule`;
   const authHeader = { Authorization: `Bearer ${token}` };
@@ -712,6 +713,12 @@ export default function ScheduleClient({ initialSchedule, productionId, canEdit,
               <LayoutList className="w-3.5 h-3.5" /> Schedule
             </button>
             <button
+              onClick={() => setViewMode('calendar')}
+              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded ${viewMode === 'calendar' ? 'bg-neutral-700 text-white' : 'text-neutral-400 hover:text-white'}`}
+            >
+              <CalendarDays className="w-3.5 h-3.5" /> Calendar
+            </button>
+            <button
               onClick={() => setViewMode('gantt')}
               className={`flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded ${viewMode === 'gantt' ? 'bg-neutral-700 text-white' : 'text-neutral-400 hover:text-white'}`}
             >
@@ -738,7 +745,15 @@ export default function ScheduleClient({ initialSchedule, productionId, canEdit,
       )}
 
       {/* Body */}
-      {viewMode === 'gantt' ? (
+      {viewMode === 'calendar' ? (
+        <CalendarView
+          shootDays={shootDays}
+          onSelectDay={(dayId) => {
+            setSelectedDayId(dayId);
+            setViewMode('schedule');
+          }}
+        />
+      ) : viewMode === 'gantt' ? (
         <GanttView productionId={productionId} canEdit={canEdit} token={token} />
       ) : viewMode === 'history' ? (
         <div className="flex-1 overflow-y-auto p-8 max-w-4xl mx-auto w-full">

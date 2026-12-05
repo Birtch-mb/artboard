@@ -35,6 +35,7 @@ const SCENE_LIST_INCLUDE = {
         },
     },
     children: { where: { deletedAt: null }, select: { id: true, sceneNumber: true } },
+    departmentNotes: true,
     _count: {
         select: {
             assetAssignments: true,
@@ -63,6 +64,7 @@ function formatScene(scene: any) {
         children: (scene.children ?? []).sort((a: any, b: any) =>
             compareSceneNumbers(a.sceneNumber, b.sceneNumber),
         ),
+        departmentNotes: scene.departmentNotes ?? [],
         _count: {
             assets: scene._count?.assetAssignments ?? 0,
             children: scene._count?.children ?? 0,
@@ -188,6 +190,7 @@ export class ScenesService {
                     },
                     orderBy: { character: { name: 'asc' } },
                 },
+                departmentNotes: true,
                 _count: {
                     select: {
                         assetAssignments: true,
@@ -225,6 +228,123 @@ export class ScenesService {
             assets: scene.assetAssignments.map((a) => a.asset),
             characters: scene.characters.map((sc) => sc.character),
         };
+    }
+
+    async setSceneDepartment(
+        productionId: string,
+        sceneId: string,
+        department: string,
+    ): Promise<any> {
+        const scene = await this.prisma.scene.findFirst({
+            where: { id: sceneId, productionId, deletedAt: null },
+        });
+        if (!scene) throw new NotFoundException('Scene not found');
+
+        return this.prisma.sceneDepartmentNote.upsert({
+            where: { sceneId_department: { sceneId, department: department as any } },
+            update: {},
+            create: { sceneId, department: department as any, items: [] },
+        });
+    }
+
+    async removeSceneDepartment(
+        productionId: string,
+        sceneId: string,
+        department: string,
+    ): Promise<any> {
+        const scene = await this.prisma.scene.findFirst({
+            where: { id: sceneId, productionId, deletedAt: null },
+        });
+        if (!scene) throw new NotFoundException('Scene not found');
+
+        await this.prisma.sceneDepartmentNote.deleteMany({
+            where: { sceneId, department: department as any },
+        });
+
+        return { success: true };
+    }
+
+    async setSceneDepartmentItems(
+        productionId: string,
+        sceneId: string,
+        department: string,
+        items: string[],
+    ): Promise<any> {
+        const scene = await this.prisma.scene.findFirst({
+            where: { id: sceneId, productionId, deletedAt: null },
+        });
+        if (!scene) throw new NotFoundException('Scene not found');
+
+        const cleaned = items.map((i) => i.trim()).filter(Boolean);
+
+        const existing = await this.prisma.sceneDepartmentNote.findUnique({
+            where: { sceneId_department: { sceneId, department: department as any } },
+        });
+        const oldItems = existing?.items ?? [];
+        const added = cleaned.filter((i) => !oldItems.includes(i));
+        const removed = oldItems.filter((i) => !cleaned.includes(i));
+
+        for (const name of added) {
+            let asset = await this.prisma.asset.findFirst({
+                where: {
+                    productionId,
+                    department: department as any,
+                    name: { equals: name, mode: 'insensitive' },
+                    deletedAt: null,
+                },
+            });
+            if (!asset) {
+                asset = await this.prisma.asset.create({
+                    data: { productionId, name, department: department as any },
+                });
+            }
+            await this.prisma.sceneAsset.upsert({
+                where: { sceneId_assetId: { sceneId, assetId: asset.id } },
+                update: {},
+                create: { sceneId, assetId: asset.id },
+            });
+
+            if (scene.setId) {
+                await this.prisma.assetSetMap.upsert({
+                    where: { assetId_setId: { assetId: asset.id, setId: scene.setId } },
+                    update: {},
+                    create: { assetId: asset.id, setId: scene.setId },
+                });
+            }
+        }
+
+        for (const name of removed) {
+            const asset = await this.prisma.asset.findFirst({
+                where: {
+                    productionId,
+                    department: department as any,
+                    name: { equals: name, mode: 'insensitive' },
+                    deletedAt: null,
+                },
+            });
+            if (asset) {
+                await this.prisma.sceneAsset.deleteMany({
+                    where: { sceneId, assetId: asset.id },
+                });
+            }
+        }
+
+        const note = await this.prisma.sceneDepartmentNote.upsert({
+            where: { sceneId_department: { sceneId, department: department as any } },
+            update: { items: cleaned },
+            create: { sceneId, department: department as any, items: cleaned },
+        });
+
+        const sceneAssets = await this.prisma.sceneAsset.findMany({
+            where: { sceneId },
+            include: {
+                asset: {
+                    select: { id: true, name: true, department: true, subDepartment: true, status: true },
+                },
+            },
+        });
+
+        return { ...note, sceneAssets: sceneAssets.map((sa) => sa.asset) };
     }
 
     async updateScene(
@@ -396,6 +516,72 @@ export class ScenesService {
         });
 
         return formatScene(updated);
+    }
+
+    async autoAssignSets(productionId: string, scriptId: string): Promise<any> {
+        const script = await this.prisma.script.findFirst({
+            where: { id: scriptId, productionId },
+        });
+        if (!script) throw new NotFoundException('Script not found');
+
+        const scenes = await this.prisma.scene.findMany({
+            where: { scriptId, productionId, deletedAt: null, setId: null },
+            select: { id: true, scriptedLocationName: true },
+        });
+
+        if (scenes.length === 0) {
+            return { matched: 0, created: 0, scenesAssigned: 0 };
+        }
+
+        const existingSets = await this.prisma.set.findMany({
+            where: { productionId, deletedAt: null },
+            select: { id: true, name: true, scriptedAliases: true },
+        });
+
+        const normalize = (s: string) => s.trim().toLowerCase();
+        const aliasMap = new Map<string, string>();
+        for (const set of existingSets) {
+            aliasMap.set(normalize(set.name), set.id);
+            for (const alias of set.scriptedAliases) aliasMap.set(normalize(alias), set.id);
+        }
+
+        let createdCount = 0;
+        let matchedCount = 0;
+        const sceneIdsBySetId = new Map<string, string[]>();
+
+        for (const scene of scenes) {
+            const norm = normalize(scene.scriptedLocationName);
+            let setId = aliasMap.get(norm);
+            if (setId) {
+                matchedCount++;
+            } else {
+                const newSet = await this.prisma.set.create({
+                    data: {
+                        productionId,
+                        name: scene.scriptedLocationName,
+                        scriptedAliases: [scene.scriptedLocationName],
+                    },
+                    select: { id: true },
+                });
+                setId = newSet.id;
+                aliasMap.set(norm, setId);
+                createdCount++;
+            }
+            const list = sceneIdsBySetId.get(setId) ?? [];
+            list.push(scene.id);
+            sceneIdsBySetId.set(setId, list);
+        }
+
+        await this.prisma.$transaction(
+            Array.from(sceneIdsBySetId.entries()).map(([setId, sceneIds]) =>
+                this.prisma.scene.updateMany({
+                    where: { id: { in: sceneIds } },
+                    data: { setId },
+                }),
+            ),
+        );
+
+        return { matched: matchedCount, created: createdCount, scenesAssigned: scenes.length };
     }
 
     async assignAsset(

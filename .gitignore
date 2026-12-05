@@ -42,3 +42,7 @@ coverage/
 
 # Misc
 test-upload.js
+
+# Local dev runner
+.artboard-dev.pid
+.artboard-dev.log

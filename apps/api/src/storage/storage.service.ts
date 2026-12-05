@@ -4,6 +4,8 @@ import {
   PutObjectCommand,
   DeleteObjectCommand,
   GetObjectCommand,
+  CreateBucketCommand,
+  HeadBucketCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
@@ -15,19 +17,41 @@ export class StorageService implements OnModuleInit {
 
   constructor() {
     const accountId = process.env.R2_ACCOUNT_ID;
-    this.client = new S3Client({
-      region: 'auto',
-      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-      credentials: {
-        accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
-        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
-      },
-    });
+    if (accountId) {
+      this.client = new S3Client({
+        region: 'auto',
+        endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+        credentials: {
+          accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
+          secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
+        },
+      });
+    } else {
+      this.client = new S3Client({
+        region: 'auto',
+        endpoint: `http://${process.env.MINIO_ENDPOINT || 'localhost'}:9000`,
+        forcePathStyle: true,
+        credentials: {
+          accessKeyId: process.env.MINIO_ACCESS_KEY || '',
+          secretAccessKey: process.env.MINIO_SECRET_KEY || '',
+        },
+      });
+    }
     this.bucket = process.env.R2_BUCKET_NAME || 'artboard-assets';
   }
 
   async onModuleInit() {
-    this.logger.log(`R2 storage initialised — bucket: ${this.bucket}`);
+    const backend = process.env.R2_ACCOUNT_ID ? 'R2' : 'local MinIO';
+    this.logger.log(`${backend} storage initialised — bucket: ${this.bucket}`);
+
+    if (!process.env.R2_ACCOUNT_ID) {
+      try {
+        await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
+      } catch {
+        await this.client.send(new CreateBucketCommand({ Bucket: this.bucket }));
+        this.logger.log(`Created local MinIO bucket: ${this.bucket}`);
+      }
+    }
   }
 
   async putObject(key: string, body: Buffer, contentType: string): Promise<void> {

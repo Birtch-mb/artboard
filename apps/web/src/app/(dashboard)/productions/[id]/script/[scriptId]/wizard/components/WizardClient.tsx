@@ -2,7 +2,9 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import SceneDiffText from '../../components/SceneDiffText';
+import DepartmentTabs, { DepartmentNote } from '../../components/DepartmentTabs';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
     ChevronLeft,
     ChevronRight,
@@ -60,11 +62,20 @@ const TIME_OF_DAY_LABELS: Record<string, string> = {
 };
 
 const ASSET_DEPT_OPTIONS = [
+    { value: 'ART',          label: 'Art' },
     { value: 'PROPS',        label: 'Props' },
     { value: 'SET_DEC',      label: 'Set Dec' },
+    { value: 'CONSTRUCTION', label: 'Construction' },
+    { value: 'SCENIC',       label: 'Scenic' },
+    { value: 'GREENS',       label: 'Greens' },
     { value: 'GRAPHICS',     label: 'Graphics' },
     { value: 'SPFX',         label: 'SPFX' },
-    { value: 'CONSTRUCTION', label: 'Construction' },
+    { value: 'VFX',          label: 'VFX' },
+    { value: 'GRIP',         label: 'Grip' },
+    { value: 'ELECTRIC',     label: 'Electric' },
+    { value: 'LOCATION',     label: 'Location' },
+    { value: 'CAMERA',       label: 'Camera' },
+    { value: 'PLAYBACK',     label: 'Playback' },
     { value: 'PICTURE_CARS', label: 'Picture Cars' },
     { value: 'OTHER',        label: 'Other' },
 ];
@@ -566,6 +577,7 @@ export default function WizardClient({
     // Per-scene assets/characters/diff (loaded from API)
     const [sceneAssets, setSceneAssets] = useState<Asset[]>([]);
     const [sceneCharacters, setSceneCharacters] = useState<Character[]>([]);
+    const [sceneDepartmentNotes, setSceneDepartmentNotes] = useState<DepartmentNote[]>([]);
     const [previousRawText, setPreviousRawText] = useState<string | null>(null);
     const [loadingDetail, setLoadingDetail] = useState(false);
 
@@ -585,6 +597,7 @@ export default function WizardClient({
         setSetId(currentScene.set?.id ?? '');
         setSceneAssets([]);
         setSceneCharacters([]);
+        setSceneDepartmentNotes([]);
         setPreviousRawText(null);
         setShowCreateChar(false);
         setShowCreateAsset(false);
@@ -598,6 +611,7 @@ export default function WizardClient({
             .then((data) => {
                 setSceneAssets(data.assets ?? []);
                 setSceneCharacters(data.characters ?? []);
+                setSceneDepartmentNotes(data.departmentNotes ?? []);
                 setPreviousRawText(data.previousRawText ?? null);
                 // Hydrate sceneText — not included in list endpoint, only in detail
                 if (data.sceneText != null) {
@@ -1008,11 +1022,29 @@ export default function WizardClient({
                                 )}
                             </div>
 
-                            {/* Assets */}
+                            {/* Department */}
                             <div>
-                                <div className="flex items-center justify-between mb-1.5">
-                                    <p className="text-xs font-medium text-neutral-400 uppercase tracking-wider flex items-center gap-1.5">
-                                        <Box className="h-3 w-3" /> Assets
+                                <p className="text-xs font-medium text-neutral-400 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                                    <Box className="h-3 w-3" /> Department
+                                </p>
+                                {loadingDetail ? (
+                                    <p className="text-xs text-neutral-600">Loading…</p>
+                                ) : (
+                                    <DepartmentTabs
+                                        productionId={productionId}
+                                        sceneId={currentScene!.id}
+                                        token={token}
+                                        departmentNotes={sceneDepartmentNotes}
+                                        canEdit
+                                        onChange={setSceneDepartmentNotes}
+                                        onSceneAssetsChange={setSceneAssets}
+                                        sceneAssets={sceneAssets}
+                                    />
+                                )}
+
+                                <div className="flex items-center justify-between mt-3 mb-1.5">
+                                    <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">
+                                        Items
                                     </p>
                                     <button
                                         onClick={() => setShowCreateAsset(true)}
@@ -1032,7 +1064,13 @@ export default function WizardClient({
                                                     key={a.id}
                                                     className="inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-800 px-2.5 py-1 text-xs text-neutral-300"
                                                 >
-                                                    {a.name}
+                                                    <Link
+                                                        href={`/productions/${productionId}/assets/${a.id}`}
+                                                        target="_blank"
+                                                        className="hover:text-white hover:underline transition-colors"
+                                                    >
+                                                        {a.name}
+                                                    </Link>
                                                     <button
                                                         onClick={() => handleRemoveAsset(a.id)}
                                                         className="text-neutral-500 hover:text-red-400 transition-colors ml-0.5"
@@ -1042,7 +1080,7 @@ export default function WizardClient({
                                                 </span>
                                             ))}
                                             {sceneAssets.length === 0 && (
-                                                <span className="text-xs text-neutral-600 italic">No assets assigned</span>
+                                                <span className="text-xs text-neutral-600 italic">No items assigned</span>
                                             )}
                                         </div>
                                         <AssetSearch

@@ -1,7 +1,10 @@
 'use client';
 
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import SceneDiffText from './SceneDiffText';
+import DepartmentTabs from './DepartmentTabs';
 import {
     Plus,
     ChevronDown,
@@ -14,6 +17,8 @@ import {
     Search,
     Users,
     FileText,
+    Wand2,
+    Loader2,
 } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -941,10 +946,31 @@ function SceneDetail({
                 </div>
             )}
 
-            {/* Assets */}
+            {/* Department */}
             <div>
                 <p className="text-xs text-neutral-500 mb-2 uppercase tracking-wider flex items-center gap-1">
-                    <Box className="h-3 w-3" /> Assets ({scene._count.assets})
+                    <Box className="h-3 w-3" /> Department
+                </p>
+                {loadingDetail ? (
+                    <p className="text-xs text-neutral-600">Loading…</p>
+                ) : (
+                    <DepartmentTabs
+                        productionId={productionId}
+                        sceneId={scene.id}
+                        token={token}
+                        departmentNotes={fullScene?.departmentNotes ?? []}
+                        canEdit={canEdit}
+                        onChange={(notes) => setFullScene((prev: any) => ({ ...prev, departmentNotes: notes }))}
+                        onSceneAssetsChange={(assets) => setFullScene((prev: any) => ({ ...prev, assets }))}
+                        sceneAssets={sceneAssets}
+                    />
+                )}
+            </div>
+
+            {/* Items */}
+            <div>
+                <p className="text-xs text-neutral-500 mb-2 uppercase tracking-wider flex items-center gap-1">
+                    <Box className="h-3 w-3" /> Items ({fullScene ? sceneAssets.length : scene._count.assets})
                 </p>
 
                 {loadingDetail ? (
@@ -956,7 +982,13 @@ function SceneDetail({
                                 key={asset.id}
                                 className="inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-800 px-2.5 py-1 text-xs text-neutral-300"
                             >
-                                {asset.name}
+                                <Link
+                                    href={`/productions/${productionId}/assets/${asset.id}`}
+                                    target="_blank"
+                                    className="hover:text-white hover:underline transition-colors"
+                                >
+                                    {asset.name}
+                                </Link>
                                 {canEdit && (
                                     <button
                                         onClick={() => handleRemoveAsset(asset.id)}
@@ -1256,6 +1288,27 @@ export default function SceneBreakdownClient({
     const [filter, setFilter] = useState<'all' | 'flagged' | 'skipped' | 'by-set'>('all');
     const [setIdFilter, setSetIdFilter] = useState('');
     const [showOmitted, setShowOmitted] = useState(false);
+    const [autoAssigning, setAutoAssigning] = useState(false);
+    const [autoAssignResult, setAutoAssignResult] = useState<string | null>(null);
+
+    // Deep-link support: ?scene=<id> expands and scrolls to a specific scene
+    const searchParams = useSearchParams();
+    const linkedSceneId = searchParams.get('scene');
+    const sceneRowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
+    useEffect(() => {
+        if (!linkedSceneId) return;
+        setExpandedIds((prev) => new Set(prev).add(linkedSceneId));
+        const el = sceneRowRefs.current.get(linkedSceneId);
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+            const timer = setTimeout(() => {
+                sceneRowRefs.current.get(linkedSceneId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 300);
+            return () => clearTimeout(timer);
+        }
+    }, [linkedSceneId]);
 
     // Sort scenes by scene number
     const sortedScenes = useMemo(
@@ -1321,6 +1374,52 @@ export default function SceneBreakdownClient({
         });
         setSplitScene(null);
     };
+
+    const handleAutoAssignSets = useCallback(async () => {
+        if (autoAssigning) return;
+        setAutoAssigning(true);
+        setAutoAssignResult(null);
+        const apiUrl = '/api/proxy';
+        try {
+            const res = await fetch(
+                `${apiUrl}/productions/${productionId}/scripts/${scriptId}/scenes/auto-assign-sets`,
+                {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${token}` },
+                },
+            );
+            if (!res.ok) {
+                setAutoAssignResult('Auto-assign failed. Please try again.');
+                return;
+            }
+            const result: { matched: number; created: number; scenesAssigned: number } = await res.json();
+
+            // Re-fetch scenes and sets so the table and "Matched Set" / "New Set" controls reflect the result.
+            const [scenesRes, setsRes] = await Promise.all([
+                fetch(`${apiUrl}/productions/${productionId}/scripts/${scriptId}/scenes`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                }),
+                fetch(`${apiUrl}/productions/${productionId}/sets`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                }),
+            ]);
+            if (scenesRes.ok) setScenes(await scenesRes.json());
+            if (setsRes.ok) setSets(await setsRes.json());
+
+            if (result.scenesAssigned === 0) {
+                setAutoAssignResult('No unassigned scenes found — everything already has a set.');
+            } else {
+                setAutoAssignResult(
+                    `Assigned ${result.scenesAssigned} scene${result.scenesAssigned !== 1 ? 's' : ''} — ` +
+                    `${result.matched} matched existing sets, ${result.created} new set${result.created !== 1 ? 's' : ''} created.`,
+                );
+            }
+        } catch {
+            setAutoAssignResult('Auto-assign failed. Please try again.');
+        } finally {
+            setAutoAssigning(false);
+        }
+    }, [autoAssigning, productionId, scriptId, token]);
 
     return (
         <div className="flex flex-col gap-4">
@@ -1415,6 +1514,22 @@ export default function SceneBreakdownClient({
 
                     {canEdit && (
                         <button
+                            onClick={handleAutoAssignSets}
+                            disabled={autoAssigning}
+                            title="Match each unassigned scene's scripted location to an existing Set (by name or alias), creating a new Set when nothing matches."
+                            className="flex items-center gap-2 rounded-md border border-neutral-700 bg-neutral-800 px-3 py-2 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-700 hover:text-white disabled:opacity-50"
+                        >
+                            {autoAssigning ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                                <Wand2 className="h-4 w-4" />
+                            )}
+                            Auto-assign Sets
+                        </button>
+                    )}
+
+                    {canEdit && (
+                        <button
                             onClick={() => setShowAddPanel(true)}
                             className="flex items-center gap-2 rounded-md bg-brand-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-primary/90"
                         >
@@ -1424,6 +1539,19 @@ export default function SceneBreakdownClient({
                     )}
                 </div>
             </div>
+
+            {/* Auto-assign result banner */}
+            {autoAssignResult && (
+                <div className="flex items-center justify-between rounded-lg border border-neutral-700 bg-neutral-800/60 px-4 py-2.5 text-sm text-neutral-300">
+                    {autoAssignResult}
+                    <button
+                        onClick={() => setAutoAssignResult(null)}
+                        className="text-neutral-500 hover:text-neutral-200 transition-colors"
+                    >
+                        <X className="h-4 w-4" />
+                    </button>
+                </div>
+            )}
 
             {/* Scene table */}
             <div className="overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900">
@@ -1473,25 +1601,33 @@ export default function SceneBreakdownClient({
                 ) : (
                     <div className="divide-y divide-neutral-800">
                         {filteredScenes.map((scene) => (
-                            <SceneRow
+                            <div
                                 key={scene.id}
-                                scene={scene}
-                                isExpanded={expandedIds.has(scene.id)}
-                                onToggle={() => toggleExpanded(scene.id)}
-                                productionId={productionId}
-                                sets={sets}
-                                assets={assets}
-                                productionCharacters={productionCharacters}
-                                canEdit={canEdit}
-                                canReview={canReview}
-                                canAssignAsset={canAssignAsset}
-                                token={token}
-                                onUpdate={handleSceneUpdated}
-                                onSplit={setSplitScene}
-                                onSetCreated={handleSetCreated}
-                                isSubScene={!!scene.parentSceneId}
-                                showDeletions={showDeletions}
-                            />
+                                ref={(el) => {
+                                    if (el) sceneRowRefs.current.set(scene.id, el);
+                                    else sceneRowRefs.current.delete(scene.id);
+                                }}
+                                className={scene.id === linkedSceneId ? 'ring-2 ring-brand-primary ring-inset rounded-md' : ''}
+                            >
+                                <SceneRow
+                                    scene={scene}
+                                    isExpanded={expandedIds.has(scene.id)}
+                                    onToggle={() => toggleExpanded(scene.id)}
+                                    productionId={productionId}
+                                    sets={sets}
+                                    assets={assets}
+                                    productionCharacters={productionCharacters}
+                                    canEdit={canEdit}
+                                    canReview={canReview}
+                                    canAssignAsset={canAssignAsset}
+                                    token={token}
+                                    onUpdate={handleSceneUpdated}
+                                    onSplit={setSplitScene}
+                                    onSetCreated={handleSetCreated}
+                                    isSubScene={!!scene.parentSceneId}
+                                    showDeletions={showDeletions}
+                                />
+                            </div>
                         ))}
                     </div>
                 )}

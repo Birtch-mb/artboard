@@ -33,16 +33,28 @@ interface BudgetData {
 }
 
 const DEPT_LABELS: Record<string, string> = {
+  ART:          'Art',
   PROPS:        'Props',
   SET_DEC:      'Set Dec',
+  CONSTRUCTION: 'Construction',
+  SCENIC:       'Scenic',
+  GREENS:       'Greens',
   GRAPHICS:     'Graphics',
   SPFX:         'SPFX',
-  CONSTRUCTION: 'Construction',
+  VFX:          'VFX',
+  GRIP:         'Grip',
+  ELECTRIC:     'Electric',
+  LOCATION:     'Location',
+  CAMERA:       'Camera',
+  PLAYBACK:     'Playback',
   PICTURE_CARS: 'Picture Cars',
   OTHER:        'Other',
 };
 
-const DEPT_ORDER = ['PROPS', 'SET_DEC', 'GRAPHICS', 'SPFX', 'CONSTRUCTION', 'PICTURE_CARS', 'OTHER'];
+const DEPT_ORDER = [
+  'ART', 'PROPS', 'SET_DEC', 'CONSTRUCTION', 'SCENIC', 'GREENS',
+  'GRAPHICS', 'SPFX', 'VFX', 'GRIP', 'ELECTRIC', 'LOCATION', 'CAMERA', 'PLAYBACK', 'PICTURE_CARS', 'OTHER',
+];
 
 interface Department {
   key: string;

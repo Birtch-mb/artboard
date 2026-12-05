@@ -58,9 +58,9 @@ export default async function AssetsPage({
     return (
         <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
             <div className="border-b border-neutral-800 pb-4">
-                <h1 className="text-2xl font-bold tracking-tight text-white mb-1">Assets</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-white mb-1">Departments</h1>
                 <p className="text-sm text-neutral-400">
-                    Manage props, set dressing, graphics, and other production assets.
+                    Manage props, set dressing, graphics, and other production assets by department.
                 </p>
             </div>
 

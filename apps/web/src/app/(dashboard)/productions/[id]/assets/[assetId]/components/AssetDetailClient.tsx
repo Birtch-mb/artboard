@@ -7,11 +7,20 @@ import { Trash2, Edit2, Upload, Plus, AlertTriangle, Link as LinkIcon, Camera } 
 import Link from 'next/link';
 
 const ASSET_DEPT_CONFIG: Record<string, { label: string; color: string }> = {
+    ART:          { label: 'Art',            color: 'bg-rose-900/50 text-rose-300 border-rose-800' },
     PROPS:        { label: 'Props',          color: 'bg-blue-900/50 text-blue-300 border-blue-800' },
     SET_DEC:      { label: 'Set Dec',        color: 'bg-emerald-900/50 text-emerald-300 border-emerald-800' },
+    CONSTRUCTION: { label: 'Construction',   color: 'bg-slate-700/50 text-slate-300 border-slate-600' },
+    SCENIC:       { label: 'Scenic',         color: 'bg-amber-900/50 text-amber-300 border-amber-800' },
+    GREENS:       { label: 'Greens',         color: 'bg-lime-900/50 text-lime-300 border-lime-700' },
     GRAPHICS:     { label: 'Graphics',       color: 'bg-fuchsia-900/50 text-fuchsia-300 border-fuchsia-800' },
     SPFX:         { label: 'SPFX',           color: 'bg-orange-900/50 text-orange-300 border-orange-800' },
-    CONSTRUCTION: { label: 'Construction',   color: 'bg-slate-700/50 text-slate-300 border-slate-600' },
+    VFX:          { label: 'VFX',            color: 'bg-cyan-900/50 text-cyan-300 border-cyan-800' },
+    GRIP:         { label: 'Grip',           color: 'bg-stone-700/50 text-stone-300 border-stone-600' },
+    ELECTRIC:     { label: 'Electric',       color: 'bg-yellow-900/50 text-yellow-300 border-yellow-800' },
+    LOCATION:     { label: 'Location',       color: 'bg-teal-900/50 text-teal-300 border-teal-800' },
+    CAMERA:       { label: 'Camera',         color: 'bg-sky-900/50 text-sky-300 border-sky-800' },
+    PLAYBACK:     { label: 'Playback',       color: 'bg-violet-900/50 text-violet-300 border-violet-800' },
     PICTURE_CARS: { label: 'Picture Cars',   color: 'bg-indigo-900/50 text-indigo-300 border-indigo-800' },
     OTHER:        { label: 'Other',          color: 'bg-neutral-800 text-neutral-400 border-neutral-700' },
 };
@@ -549,6 +558,31 @@ export default function AssetDetailClient({
                                 </button>
                             </div>
                         )}
+                    </section>
+
+                    {/* Scenes */}
+                    <section className="bg-neutral-900 rounded-xl border border-neutral-800 p-5 flex flex-col gap-4">
+                        <h3 className="text-sm font-medium text-white uppercase tracking-wider">Scenes</h3>
+                        <div className="flex flex-col gap-2">
+                            {asset.scenes?.map((sc: any) => (
+                                <Link
+                                    key={sc.id}
+                                    href={`/productions/${productionId}/script/${sc.scriptId}?scene=${sc.id}`}
+                                    className="group flex items-center justify-between rounded-md border border-neutral-700 bg-neutral-800 px-3 py-2 text-sm text-neutral-300 hover:bg-neutral-750 hover:text-white transition-colors"
+                                >
+                                    <span className="flex items-center gap-2">
+                                        <LinkIcon className="w-3 h-3 text-neutral-500" />
+                                        Scene {sc.sceneNumber}
+                                        {sc.scriptedLocationName && (
+                                            <span className="text-neutral-500">— {sc.scriptedLocationName}</span>
+                                        )}
+                                    </span>
+                                </Link>
+                            ))}
+                            {(!asset.scenes || asset.scenes.length === 0) && (
+                                <span className="text-xs text-neutral-500">Not used in any scene.</span>
+                            )}
+                        </div>
                     </section>
 
                     {/* Budget */}
