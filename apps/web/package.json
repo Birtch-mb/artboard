@@ -14,9 +14,10 @@
     "lucide-react": "^0.575.0",
     "next": "14.2.35",
     "next-auth": "^5.0.0-beta.25",
+    "pdfjs-dist": "5.4.296",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-pdf": "7.7.3",
+    "react-pdf": "10.5.0",
     "socket.io-client": "^4.8.1"
   },
   "devDependencies": {

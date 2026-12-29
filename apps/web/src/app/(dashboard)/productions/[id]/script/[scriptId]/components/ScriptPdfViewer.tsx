@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
-import 'react-pdf/dist/esm/Page/AnnotationLayer.css';
-import 'react-pdf/dist/esm/Page/TextLayer.css';
+import 'react-pdf/dist/Page/AnnotationLayer.css';
+import 'react-pdf/dist/Page/TextLayer.css';
 import {
     ChevronLeft,
     ChevronRight,
@@ -13,8 +13,12 @@ import {
     RefreshCw,
 } from 'lucide-react';
 
-// pdfjs-dist v3 uses .js (not .mjs)
-pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.js`;
+// Bundled with the app rather than loaded from a CDN. The pdfjs-dist version in
+// package.json must match the one react-pdf depends on.
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+    'pdfjs-dist/build/pdf.worker.min.mjs',
+    import.meta.url,
+).toString();
 
 interface Props {
     url: string;        // kept for backwards-compat but not used; proxy URL is derived from ids
